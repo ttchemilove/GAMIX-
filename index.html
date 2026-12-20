@@ -1,0 +1,130 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GAMIX - Gaming Marketplace</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#07111f;color:white;font-family:Arial,sans-serif}
+header{background:#101e33;padding:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.logo{font-size:25px;font-weight:bold;color:#38bdf8}
+nav{display:flex;gap:15px;flex-wrap:wrap}
+a{color:white;text-decoration:none;font-size:14px}
+button{background:#168cff;color:white;border:0;padding:11px 16px;border-radius:7px;font-weight:bold;cursor:pointer}
+.hero{text-align:center;padding:65px 18px;background:linear-gradient(135deg,#102b50,#07111f)}
+.hero h1{font-size:38px;margin:10px}
+.hero p{color:#c3d3e8;line-height:1.6}
+section{padding:28px 16px;max-width:1050px;margin:auto}
+h2{color:#38bdf8}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:14px}
+.card{background:#14243a;padding:20px;border-radius:12px;border:1px solid #263e5d}
+.card h3{margin-top:5px}
+.card p{color:#b8c8dc;font-size:14px}
+footer{text-align:center;padding:25px;background:#101e33;color:#aabbd0}
+#message{color:#38bdf8;margin-top:12px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🎮 GAMIX</div>
+  <nav>
+    <a href="#accueil">Accueil</a>
+    <a href="#boutique">Boutique</a>
+    <a href="#topup">Top-up</a>
+    <a href="#tournois">Tournois</a>
+  </nav>
+  <button onclick="changerLangue()">FR / KREYÒL</button>
+</header>
+
+<div class="hero" id="accueil">
+  <h1 id="titre">Bienvenue sur GAMIX</h1>
+  <p id="description">La plateforme des passionnés de jeux vidéo.</p>
+  <button onclick="document.getElementById('boutique').scrollIntoView()">
+    Découvrir GAMIX
+  </button>
+</div>
+
+<section id="boutique">
+  <h2 id="boutiqueTitre">🛒 Boutique Gaming</h2>
+  <div class="grid">
+    <div class="card">
+      <h3>⚽ DLS</h3>
+      <p>Produits et services Dream League Soccer.</p>
+      <button onclick="contacter('DLS')">Découvrir</button>
+    </div>
+    <div class="card">
+      <h3>🔥 Free Fire</h3>
+      <p>Services et produits Free Fire.</p>
+      <button onclick="contacter('Free Fire')">Découvrir</button>
+    </div>
+    <div class="card">
+      <h3>🏆 FC Mobile</h3>
+      <p>Produits et services FC Mobile.</p>
+      <button onclick="contacter('FC Mobile')">Découvrir</button>
+    </div>
+    <div class="card">
+      <h3>🎯 PUBG Mobile</h3>
+      <p>Produits et services PUBG Mobile.</p>
+      <button onclick="contacter('PUBG Mobile')">Découvrir</button>
+    </div>
+  </div>
+</section>
+
+<section id="topup">
+  <h2>💎 Game Top-up</h2>
+  <div class="card">
+    <h3>Recharge tes jeux préférés</h3>
+    <p>Découvre bientôt nos services de recharge gaming.</p>
+    <button onclick="contacter('Top-up')">Demander des informations</button>
+  </div>
+</section>
+
+<section id="tournois">
+  <h2>🏆 GAMIX Champions</h2>
+  <div class="card">
+    <h3>Tournois et compétitions</h3>
+    <p>Organise des tournois, participe aux compétitions et défie d'autres joueurs.</p>
+    <button onclick="contacter('Tournois GAMIX')">En savoir plus</button>
+  </div>
+</section>
+
+<section id="compte">
+  <h2>👤 Espace membre</h2>
+  <div class="card">
+    <p>Les comptes acheteurs et vendeurs seront disponibles prochainement.</p>
+  </div>
+</section>
+
+<footer>
+  <strong>🎮 GAMIX</strong>
+  <p>Buy • Sell • Play • Compete</p>
+  <p>© 2026 GAMIX. Tous droits réservés.</p>
+</footer>
+
+<script>
+let kreyol = false;
+
+function changerLangue(){
+  kreyol = !kreyol;
+
+  document.getElementById("titre").textContent =
+    kreyol ? "Byenveni sou GAMIX" : "Bienvenue sur GAMIX";
+
+  document.getElementById("description").textContent =
+    kreyol ? "Platfòm pou tout moun ki renmen jwèt videyo." :
+    "La plateforme des passionnés de jeux vidéo.";
+
+  document.getElementById("boutiqueTitre").textContent =
+    kreyol ? "🛒 Boutik Gaming" : "🛒 Boutique Gaming";
+}
+
+function contacter(produit){
+  alert("GAMIX : Informations sur " + produit + " bientôt disponibles.");
+}
+</script>
+
+</body>
+</html>
