@@ -10,140 +10,102 @@
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{
- margin:0;
- background:#07111f;
- color:#fff;
- font-family:Arial,sans-serif;
+ margin:0;background:#07111f;color:#fff;
+ font-family:Arial,sans-serif
 }
 header{
- background:#101e33;
- padding:16px;
- display:flex;
- justify-content:space-between;
- align-items:center;
- flex-wrap:wrap;
- gap:12px;
+ background:#101e33;padding:16px;
+ display:flex;justify-content:space-between;
+ align-items:center;flex-wrap:wrap;gap:12px
 }
-.logo{
- color:#38bdf8;
- font-size:25px;
- font-weight:bold;
- text-decoration:none;
-}
-nav{
- display:flex;
- flex-wrap:wrap;
- gap:13px;
-}
-nav a{
- color:white;
- text-decoration:none;
- font-size:14px;
-}
+.logo{color:#38bdf8;font-size:25px;font-weight:bold;text-decoration:none}
+nav{display:flex;flex-wrap:wrap;gap:13px}
+nav a{color:white;text-decoration:none;font-size:14px}
 nav a:hover{color:#38bdf8}
 select,input{
- padding:11px;
- border-radius:8px;
- border:1px solid #38516d;
+ padding:11px;border-radius:8px;border:1px solid #38516d
 }
 button{
- background:#0284c7;
- color:white;
- border:0;
- padding:12px 17px;
- border-radius:8px;
- font-weight:bold;
- cursor:pointer;
+ background:#0284c7;color:white;border:0;
+ padding:12px 17px;border-radius:8px;
+ font-weight:bold;cursor:pointer
 }
 button:hover{background:#0369a1}
 .hero{
- padding:65px 20px;
- text-align:center;
- background:linear-gradient(135deg,#102b4b,#07111f);
+ padding:65px 20px;text-align:center;
+ background:linear-gradient(135deg,#102b4b,#07111f)
 }
-.hero h1{
- font-size:38px;
- color:#38bdf8;
-}
+.hero h1{font-size:38px;color:#38bdf8}
 .hero p{color:#cbd5e1;font-size:17px}
 section{padding:35px 18px}
-.section-title{
- text-align:center;
- color:#38bdf8;
- font-size:27px;
-}
-.subtitle{
- text-align:center;
- color:#aebed0;
-}
+.section-title{text-align:center;color:#38bdf8;font-size:27px}
+.subtitle{text-align:center;color:#aebed0}
 .grid{
- display:grid;
- grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
- gap:18px;
- max-width:1100px;
- margin:25px auto;
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+ gap:18px;max-width:1100px;margin:25px auto
 }
 .card{
- background:#14243a;
- border:1px solid #263e5d;
- padding:18px;
- border-radius:13px;
- text-align:center;
+ background:#14243a;border:1px solid #263e5d;
+ padding:18px;border-radius:13px;text-align:center
 }
 .product-icon{
- height:125px;
- display:flex;
- align-items:center;
- justify-content:center;
- font-size:65px;
- background:#0b1a2d;
- border-radius:10px;
- margin-bottom:14px;
+ height:125px;display:flex;align-items:center;
+ justify-content:center;font-size:65px;
+ background:#0b1a2d;border-radius:10px;margin-bottom:14px
 }
 .card h3{color:#fff}
-.price{
- color:#38bdf8;
- font-size:19px;
- font-weight:bold;
-}
+.price{color:#38bdf8;font-size:19px;font-weight:bold}
 .tools{
- display:flex;
- justify-content:center;
- gap:10px;
- flex-wrap:wrap;
- margin:20px auto;
+ display:flex;justify-content:center;gap:10px;
+ flex-wrap:wrap;margin:20px auto
 }
 .tools input{width:min(100%,300px)}
 .tools select{background:white;color:#111}
 .game-list{
- display:flex;
- justify-content:center;
- flex-wrap:wrap;
- gap:12px;
- margin:25px auto;
+ display:flex;justify-content:center;flex-wrap:wrap;
+ gap:12px;margin:25px auto
 }
 .game{
- background:#14243a;
- border:1px solid #263e5d;
- border-radius:10px;
- padding:18px;
- min-width:140px;
- text-align:center;
+ background:#14243a;border:1px solid #263e5d;
+ border-radius:10px;padding:18px;min-width:140px;text-align:center
 }
 .info{
- max-width:850px;
- margin:auto;
- text-align:center;
- color:#cbd5e1;
- line-height:1.7;
+ max-width:850px;margin:auto;text-align:center;
+ color:#cbd5e1;line-height:1.7
 }
 footer{
- background:#101e33;
- padding:25px;
- text-align:center;
- color:#9fb2c8;
+ background:#101e33;padding:25px;
+ text-align:center;color:#9fb2c8
 }
 .hidden{display:none!important}
+.league-banner{
+ max-width:950px;margin:25px auto;padding:25px;
+ border:1px solid #2872a7;border-radius:15px;
+ background:linear-gradient(135deg,#102b4b,#14243a);
+ text-align:center
+}
+.league-banner h3{font-size:25px;color:#38bdf8}
+.league-stats{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));
+ gap:12px;margin-top:22px
+}
+.stat{
+ background:#071a2e;padding:17px;border-radius:10px
+}
+.stat strong{display:block;color:#38bdf8;font-size:22px;margin-bottom:7px}
+.prize-table{
+ width:100%;max-width:650px;margin:20px auto;
+ border-collapse:collapse;background:#10243a
+}
+.prize-table th,.prize-table td{
+ border:1px solid #38516d;padding:12px;text-align:center
+}
+.prize-table th{color:#38bdf8}
+.notice{
+ max-width:850px;margin:20px auto;padding:15px;
+ border:1px solid #a87928;border-radius:10px;
+ background:#302613;color:#ffe0a0;text-align:center
+}
 @media(max-width:600px){
  .hero h1{font-size:29px}
  header{justify-content:center}
@@ -158,11 +120,11 @@ footer{
 <a class="logo" href="#accueil">🎮 GAMIX</a>
 
 <nav>
-<a href="#accueil" data-fr="Accueil" data-ht="Akèy" data-en="Home" data-es="Inicio">Accueil</a>
-<a href="#boutique" data-fr="Boutique" data-ht="Boutik" data-en="Shop" data-es="Tienda">Boutique</a>
-<a href="#topup" data-fr="Top-up" data-ht="Rechaj" data-en="Top-up" data-es="Recargas">Top-up</a>
-<a href="#tournois" data-fr="Champions" data-ht="Chanpyona" data-en="Champions" data-es="Campeonatos">Champions</a>
-<a href="#compte" data-fr="Mon compte" data-ht="Kont mwen" data-en="My account" data-es="Mi cuenta">Mon compte</a>
+<a href="#accueil">Accueil</a>
+<a href="#boutique">Boutique</a>
+<a href="#topup">Top-up</a>
+<a href="#tournois">Champions</a>
+<a href="#compte">Mon compte</a>
 </nav>
 
 <select id="language" onchange="changerLangue(this.value)">
@@ -177,22 +139,18 @@ footer{
 
 <section class="hero" id="accueil">
 <h1>WELCOME TO GAMIX</h1>
-<p data-fr="Achetez, vendez, jouez et participez aux compétitions."
-data-ht="Achte, vann, jwe epi patisipe nan konpetisyon."
-data-en="Buy, sell, play and compete."
-data-es="Compra, vende, juega y compite.">
-Achetez, vendez, jouez et participez aux compétitions.
-</p>
+<p>Achetez, vendez, jouez et participez aux compétitions.</p>
 <p><strong>BUY • SELL • PLAY • COMPETE</strong></p>
-<a href="#boutique"><button data-fr="Découvrir la boutique" data-ht="Dekouvri boutik la" data-en="Explore the shop" data-es="Explorar la tienda">Découvrir la boutique</button></a>
+<a href="#boutique"><button>Découvrir la boutique</button></a>
 </section>
 
 <section id="boutique">
-<h2 class="section-title" data-fr="🛒 Boutique Gaming" data-ht="🛒 Boutik Gaming" data-en="🛒 Gaming Shop" data-es="🛒 Tienda Gaming">🛒 Boutique Gaming</h2>
-<p class="subtitle" data-fr="Découvrez nos produits gaming." data-ht="Dekouvri pwodwi gaming nou yo." data-en="Discover our gaming products." data-es="Descubre nuestros productos gaming.">Découvrez nos produits gaming.</p>
+<h2 class="section-title">🛒 Boutique Gaming</h2>
+<p class="subtitle">Découvrez nos produits gaming.</p>
 
 <div class="tools">
-<input id="searchProduct" type="search" placeholder="Rechercher un produit..." oninput="filtrerProduits()">
+<input id="searchProduct" type="search"
+placeholder="Rechercher un produit..." oninput="filtrerProduits()">
 <select id="categoryFilter" onchange="filtrerProduits()">
 <option value="all">Toutes les catégories</option>
 <option value="console">Consoles</option>
@@ -202,7 +160,6 @@ Achetez, vendez, jouez et participez aux compétitions.
 </div>
 
 <div class="grid" id="productGrid">
-
 <div class="card product" data-category="console">
 <div class="product-icon">🎮</div>
 <h3>Manette Gaming</h3>
@@ -250,7 +207,6 @@ Achetez, vendez, jouez et participez aux compétitions.
 <p class="price">Prix à confirmer</p>
 <button onclick="detailsProduit('Console Gaming')">Voir détails</button>
 </div>
-
 </div>
 </section>
 
@@ -266,32 +222,108 @@ Achetez, vendez, jouez et participez aux compétitions.
 <div class="game">💥<h3>COD Mobile</h3><p>Points COD</p></div>
 </div>
 
-<p class="info">Les services de recharge et les paiements seront activés après la mise en place des systèmes sécurisés.</p>
+<p class="info">
+Les services de recharge et les paiements seront activés après
+la mise en place des systèmes sécurisés.
+</p>
 </section>
 
 <section id="tournois">
-<h2 class="section-title">🏆 GAMIX Champions</h2>
+<h2 class="section-title">🏆 GAMIX CHAMPIONS</h2>
 <p class="info">
-Participez aux compétitions GAMIX, organisez des tournois,
-affrontez d'autres joueurs et découvrez les classements.
+La compétition officielle des joueurs GAMIX.
+Affrontez les autres équipes et tentez de devenir champion.
 </p>
+
+<div class="league-banner">
+<h3>⚽ GAMIX DLS LEAGUE</h3>
+<p>Le championnat Dream League Soccer de GAMIX.</p>
+
+<div class="league-stats">
+<div class="stat">
+<strong>10</strong>
+Équipes maximum
+</div>
+<div class="stat">
+<strong>500 HTG</strong>
+Inscription
+</div>
+<div class="stat">
+<strong>18</strong>
+Journées
+</div>
+<div class="stat">
+<strong>90</strong>
+Matchs au total
+</div>
+</div>
+</div>
+
 <div class="grid">
 <div class="card">
-<div class="product-icon">🏆</div>
-<h3>Tournois</h3>
-<p>Les compétitions arrivent bientôt.</p>
-</div>
-<div class="card">
-<div class="product-icon">🥇</div>
-<h3>Classements</h3>
-<p>Découvrez les meilleurs joueurs.</p>
-</div>
-<div class="card">
 <div class="product-icon">👥</div>
-<h3>Participants</h3>
-<p>Rejoignez la communauté GAMIX.</p>
+<h3>Inscription des équipes</h3>
+<p>10 équipes pourront participer au championnat.</p>
+<p class="price">500 HTG / équipe</p>
+</div>
+
+<div class="card">
+<div class="product-icon">📅</div>
+<h3>Calendrier des matchs</h3>
+<p>Chaque équipe jouera contre les autres en aller-retour.</p>
+<p>18 matchs par équipe.</p>
+</div>
+
+<div class="card">
+<div class="product-icon">📊</div>
+<h3>Classement</h3>
+<p>Victoire : 3 points</p>
+<p>Match nul : 1 point</p>
+<p>Défaite : 0 point</p>
 </div>
 </div>
+
+<h2 class="section-title">🏅 Récompenses</h2>
+<p class="info">
+La cagnotte prévue est répartie après la commission GAMIX.
+</p>
+
+<table class="prize-table">
+<tr>
+<th>Position</th>
+<th>Récompense prévue</th>
+</tr>
+<tr>
+<td>🥇 1er</td>
+<td>2 000 HTG</td>
+</tr>
+<tr>
+<td>🥈 2e</td>
+<td>1 200 HTG</td>
+</tr>
+<tr>
+<td>🥉 3e</td>
+<td>800 HTG</td>
+</tr>
+</table>
+
+<div class="notice">
+<strong>Commission GAMIX : 20 %</strong><br>
+Pour 10 inscriptions payées de 500 HTG, la cagnotte totale
+serait de 5 000 HTG. La commission prévue serait de 1 000 HTG.
+Les récompenses restent soumises à la validation des paiements
+et au règlement officiel du tournoi.
+</div>
+
+<div class="card" style="max-width:700px;margin:25px auto">
+<div class="product-icon">🛡️</div>
+<h3>Règlement du championnat</h3>
+<p>Les inscriptions et les résultats seront contrôlés par l'administration GAMIX.</p>
+<p>Les participants ne doivent jamais communiquer leur mot de passe DLS.</p>
+<p>Le calendrier sera publié après validation des 10 équipes.</p>
+<p><strong>Statut : préparation du championnat.</strong></p>
+</div>
+
 </section>
 
 <section id="compte">
@@ -309,15 +341,18 @@ affrontez d'autres joueurs et découvrez les classements.
 
 <script>
 function detailsProduit(nom){
- alert("Produit : "+nom+"\nLes commandes seront bientôt disponibles sur GAMIX.");
+ alert("Produit : "+nom+
+ "\nLes commandes seront bientôt disponibles sur GAMIX.");
 }
 
 function filtrerProduits(){
  const recherche=document.getElementById("searchProduct").value.toLowerCase();
  const categorie=document.getElementById("categoryFilter").value;
+
  document.querySelectorAll(".product").forEach(p=>{
   const nom=p.innerText.toLowerCase();
   const cat=p.dataset.category;
+
   p.classList.toggle("hidden",
    !nom.includes(recherche)||(categorie!=="all"&&cat!==categorie)
   );
@@ -349,6 +384,7 @@ const traductions={
 
 function changerLangue(langue){
  document.documentElement.lang=langue==="ht"?"ht":langue;
+
  document.querySelectorAll("[data-"+langue+"]").forEach(el=>{
   el.textContent=el.getAttribute("data-"+langue);
  });
