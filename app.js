@@ -42,6 +42,7 @@ section.innerHTML = `
  margin:20px auto;
  color:white;
 }
+
 #gamix-account input,
 #gamix-account select,
 #gamix-shop input,
@@ -54,31 +55,39 @@ section.innerHTML = `
  border:1px solid #456;
  background:white;
  color:#111;
+ box-sizing:border-box;
 }
+
 #gamix-shop textarea {
  min-height:90px;
 }
+
 #gamix-account button,
 #gamix-shop button {
  margin:5px;
 }
+
 #gamix-account .password-box {
  display:flex;
  gap:5px;
 }
+
 #gamix-account .password-box input {
  flex:1;
  min-width:0;
 }
+
 #gamix-account .eye {
  padding:10px;
  background:#263e5d;
 }
+
 #gamix-account .status,
 #gamix-shop .status {
  color:#38bdf8;
  overflow-wrap:anywhere;
 }
+
 #gamix-shop .product-card {
  background:#14243a;
  border:1px solid #263e5d;
@@ -88,12 +97,78 @@ section.innerHTML = `
  max-width:600px;
  color:white;
 }
+
 #gamix-shop .product-card h3 {
  color:#38bdf8;
 }
+
 #gamix-shop .product-price {
  color:#38bdf8;
  font-weight:bold;
+}
+
+/* =============================
+   GAMIX WALLET
+============================= */
+
+#gamix-wallet {
+ background:#0b1b30;
+ border:1px solid #263e5d;
+ border-radius:14px;
+ padding:18px;
+ margin:20px auto;
+ max-width:600px;
+ color:white;
+}
+
+#gamix-wallet .wallet-card {
+ background:#142f4d;
+ padding:20px;
+ border-radius:12px;
+ text-align:center;
+}
+
+#gamix-wallet .wallet-card h2 {
+ color:#38bdf8;
+ font-size:32px;
+}
+
+#gamix-wallet .wallet-status {
+ color:#facc15;
+ font-size:13px;
+}
+
+#gamix-wallet input {
+ width:100%;
+ padding:12px;
+ margin:8px 0;
+ box-sizing:border-box;
+}
+
+#gamix-wallet button {
+ width:100%;
+ padding:12px;
+ border:0;
+ border-radius:8px;
+ background:#334155;
+ color:white;
+ margin:8px 0;
+}
+
+#gamix-wallet button:disabled {
+ opacity:0.6;
+ cursor:not-allowed;
+}
+
+#gamix-wallet .wallet-info {
+ background:#14243a;
+ border-radius:10px;
+ padding:12px;
+ margin-top:12px;
+}
+
+#gamix-wallet .wallet-info p {
+ margin:8px 0;
 }
 </style>
 
@@ -138,6 +213,62 @@ placeholder="Mot de passe">
 <div id="user-panel" hidden>
 <h3 id="welcome"></h3>
 <p>Bienvenue dans votre espace GAMIX.</p>
+
+<!-- GAMIX WALLET -->
+
+<div id="gamix-wallet">
+
+<h3>💳 GAMIX WALLET</h3>
+
+<div class="wallet-card">
+<p>Mon solde disponible</p>
+<h2>0 HTG</h2>
+<p class="wallet-status">
+Wallet en préparation — aucun paiement actif.
+</p>
+</div>
+
+<div class="wallet-info">
+<h3>➕ Recharger mon compte</h3>
+
+<input
+type="number"
+id="walletAmount"
+min="100"
+placeholder="Montant à recharger (HTG)"
+>
+
+<button type="button" disabled>
+Recharger mon Wallet
+</button>
+
+<p class="wallet-status">
+Les rechages seront activés après connexion
+à un service de paiement sécurisé.
+</p>
+</div>
+
+<div class="wallet-info">
+<h3>🏆 GAMIX DLS LEAGUE</h3>
+
+<p>Frè d'inscription : <strong>500 HTG</strong></p>
+
+<button type="button" disabled>
+Payer l'inscription
+</button>
+
+<p class="wallet-status">
+Le paiement sera activé après configuration
+du système de transactions sécurisé.
+</p>
+</div>
+
+<div class="wallet-info">
+<h3>📜 Historique des transactions</h3>
+<p>Aucune transaction pour le moment.</p>
+</div>
+
+</div>
 
 <div id="admin-area" hidden>
 <hr>
