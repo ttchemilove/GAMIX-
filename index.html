@@ -4,127 +4,366 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GAMIX - Gaming Marketplace</title>
+<title>GAMIX — Buy • Sell • Play • Compete</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#07111f;color:white;font-family:Arial,sans-serif}
-header{background:#101e33;padding:16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
-.logo{font-size:25px;font-weight:bold;color:#38bdf8}
-nav{display:flex;gap:15px;flex-wrap:wrap}
-a{color:white;text-decoration:none;font-size:14px}
-button{background:#168cff;color:white;border:0;padding:11px 16px;border-radius:7px;font-weight:bold;cursor:pointer}
-.hero{text-align:center;padding:65px 18px;background:linear-gradient(135deg,#102b50,#07111f)}
-.hero h1{font-size:38px;margin:10px}
-.hero p{color:#c3d3e8;line-height:1.6}
-section{padding:28px 16px;max-width:1050px;margin:auto}
-h2{color:#38bdf8}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:14px}
-.card{background:#14243a;padding:20px;border-radius:12px;border:1px solid #263e5d}
-.card h3{margin-top:5px}
-.card p{color:#b8c8dc;font-size:14px}
-footer{text-align:center;padding:25px;background:#101e33;color:#aabbd0}
-#message{color:#38bdf8;margin-top:12px}
+html{scroll-behavior:smooth}
+body{
+ margin:0;
+ background:#07111f;
+ color:#fff;
+ font-family:Arial,sans-serif;
+}
+header{
+ background:#101e33;
+ padding:16px;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ flex-wrap:wrap;
+ gap:12px;
+}
+.logo{
+ color:#38bdf8;
+ font-size:25px;
+ font-weight:bold;
+ text-decoration:none;
+}
+nav{
+ display:flex;
+ flex-wrap:wrap;
+ gap:13px;
+}
+nav a{
+ color:white;
+ text-decoration:none;
+ font-size:14px;
+}
+nav a:hover{color:#38bdf8}
+select,input{
+ padding:11px;
+ border-radius:8px;
+ border:1px solid #38516d;
+}
+button{
+ background:#0284c7;
+ color:white;
+ border:0;
+ padding:12px 17px;
+ border-radius:8px;
+ font-weight:bold;
+ cursor:pointer;
+}
+button:hover{background:#0369a1}
+.hero{
+ padding:65px 20px;
+ text-align:center;
+ background:linear-gradient(135deg,#102b4b,#07111f);
+}
+.hero h1{
+ font-size:38px;
+ color:#38bdf8;
+}
+.hero p{color:#cbd5e1;font-size:17px}
+section{padding:35px 18px}
+.section-title{
+ text-align:center;
+ color:#38bdf8;
+ font-size:27px;
+}
+.subtitle{
+ text-align:center;
+ color:#aebed0;
+}
+.grid{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+ gap:18px;
+ max-width:1100px;
+ margin:25px auto;
+}
+.card{
+ background:#14243a;
+ border:1px solid #263e5d;
+ padding:18px;
+ border-radius:13px;
+ text-align:center;
+}
+.product-icon{
+ height:125px;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ font-size:65px;
+ background:#0b1a2d;
+ border-radius:10px;
+ margin-bottom:14px;
+}
+.card h3{color:#fff}
+.price{
+ color:#38bdf8;
+ font-size:19px;
+ font-weight:bold;
+}
+.tools{
+ display:flex;
+ justify-content:center;
+ gap:10px;
+ flex-wrap:wrap;
+ margin:20px auto;
+}
+.tools input{width:min(100%,300px)}
+.tools select{background:white;color:#111}
+.game-list{
+ display:flex;
+ justify-content:center;
+ flex-wrap:wrap;
+ gap:12px;
+ margin:25px auto;
+}
+.game{
+ background:#14243a;
+ border:1px solid #263e5d;
+ border-radius:10px;
+ padding:18px;
+ min-width:140px;
+ text-align:center;
+}
+.info{
+ max-width:850px;
+ margin:auto;
+ text-align:center;
+ color:#cbd5e1;
+ line-height:1.7;
+}
+footer{
+ background:#101e33;
+ padding:25px;
+ text-align:center;
+ color:#9fb2c8;
+}
+.hidden{display:none!important}
+@media(max-width:600px){
+ .hero h1{font-size:29px}
+ header{justify-content:center}
+ nav{justify-content:center}
+}
 </style>
 </head>
+
 <body>
 
 <header>
-  <div class="logo">🎮 GAMIX</div>
-  <nav>
-    <a href="#accueil">Accueil</a>
-    <a href="#boutique">Boutique</a>
-    <a href="#topup">Top-up</a>
-    <a href="#tournois">Tournois</a>
-  </nav>
-  <button onclick="changerLangue()">FR / KREYÒL</button>
+<a class="logo" href="#accueil">🎮 GAMIX</a>
+
+<nav>
+<a href="#accueil" data-fr="Accueil" data-ht="Akèy" data-en="Home" data-es="Inicio">Accueil</a>
+<a href="#boutique" data-fr="Boutique" data-ht="Boutik" data-en="Shop" data-es="Tienda">Boutique</a>
+<a href="#topup" data-fr="Top-up" data-ht="Rechaj" data-en="Top-up" data-es="Recargas">Top-up</a>
+<a href="#tournois" data-fr="Champions" data-ht="Chanpyona" data-en="Champions" data-es="Campeonatos">Champions</a>
+<a href="#compte" data-fr="Mon compte" data-ht="Kont mwen" data-en="My account" data-es="Mi cuenta">Mon compte</a>
+</nav>
+
+<select id="language" onchange="changerLangue(this.value)">
+<option value="fr">🇫🇷 Français</option>
+<option value="ht">🇭🇹 Kreyòl</option>
+<option value="en">🇺🇸 English</option>
+<option value="es">🇪🇸 Español</option>
+</select>
 </header>
 
-<div class="hero" id="accueil">
-  <h1 id="titre">Bienvenue sur GAMIX</h1>
-  <p id="description">La plateforme des passionnés de jeux vidéo.</p>
-  <button onclick="document.getElementById('boutique').scrollIntoView()">
-    Découvrir GAMIX
-  </button>
-</div>
+<main>
+
+<section class="hero" id="accueil">
+<h1>WELCOME TO GAMIX</h1>
+<p data-fr="Achetez, vendez, jouez et participez aux compétitions."
+data-ht="Achte, vann, jwe epi patisipe nan konpetisyon."
+data-en="Buy, sell, play and compete."
+data-es="Compra, vende, juega y compite.">
+Achetez, vendez, jouez et participez aux compétitions.
+</p>
+<p><strong>BUY • SELL • PLAY • COMPETE</strong></p>
+<a href="#boutique"><button data-fr="Découvrir la boutique" data-ht="Dekouvri boutik la" data-en="Explore the shop" data-es="Explorar la tienda">Découvrir la boutique</button></a>
+</section>
 
 <section id="boutique">
-  <h2 id="boutiqueTitre">🛒 Boutique Gaming</h2>
-  <div class="grid">
-    <div class="card">
-      <h3>⚽ DLS</h3>
-      <p>Produits et services Dream League Soccer.</p>
-      <button onclick="contacter('DLS')">Découvrir</button>
-    </div>
-    <div class="card">
-      <h3>🔥 Free Fire</h3>
-      <p>Services et produits Free Fire.</p>
-      <button onclick="contacter('Free Fire')">Découvrir</button>
-    </div>
-    <div class="card">
-      <h3>🏆 FC Mobile</h3>
-      <p>Produits et services FC Mobile.</p>
-      <button onclick="contacter('FC Mobile')">Découvrir</button>
-    </div>
-    <div class="card">
-      <h3>🎯 PUBG Mobile</h3>
-      <p>Produits et services PUBG Mobile.</p>
-      <button onclick="contacter('PUBG Mobile')">Découvrir</button>
-    </div>
-  </div>
+<h2 class="section-title" data-fr="🛒 Boutique Gaming" data-ht="🛒 Boutik Gaming" data-en="🛒 Gaming Shop" data-es="🛒 Tienda Gaming">🛒 Boutique Gaming</h2>
+<p class="subtitle" data-fr="Découvrez nos produits gaming." data-ht="Dekouvri pwodwi gaming nou yo." data-en="Discover our gaming products." data-es="Descubre nuestros productos gaming.">Découvrez nos produits gaming.</p>
+
+<div class="tools">
+<input id="searchProduct" type="search" placeholder="Rechercher un produit..." oninput="filtrerProduits()">
+<select id="categoryFilter" onchange="filtrerProduits()">
+<option value="all">Toutes les catégories</option>
+<option value="console">Consoles</option>
+<option value="accessory">Accessoires</option>
+<option value="pc">PC Gaming</option>
+</select>
+</div>
+
+<div class="grid" id="productGrid">
+
+<div class="card product" data-category="console">
+<div class="product-icon">🎮</div>
+<h3>Manette Gaming</h3>
+<p>Manette de jeu sans fil.</p>
+<p class="price">Prix à confirmer</p>
+<button onclick="detailsProduit('Manette Gaming')">Voir détails</button>
+</div>
+
+<div class="card product" data-category="accessory">
+<div class="product-icon">🎧</div>
+<h3>Casque Gaming</h3>
+<p>Casque pour une expérience immersive.</p>
+<p class="price">Prix à confirmer</p>
+<button onclick="detailsProduit('Casque Gaming')">Voir détails</button>
+</div>
+
+<div class="card product" data-category="accessory">
+<div class="product-icon">⌨️</div>
+<h3>Clavier Gaming</h3>
+<p>Clavier pour les passionnés de jeux.</p>
+<p class="price">Prix à confirmer</p>
+<button onclick="detailsProduit('Clavier Gaming')">Voir détails</button>
+</div>
+
+<div class="card product" data-category="accessory">
+<div class="product-icon">🖱️</div>
+<h3>Souris Gaming</h3>
+<p>Souris pour PC et jeux vidéo.</p>
+<p class="price">Prix à confirmer</p>
+<button onclick="detailsProduit('Souris Gaming')">Voir détails</button>
+</div>
+
+<div class="card product" data-category="pc">
+<div class="product-icon">💻</div>
+<h3>PC Gaming</h3>
+<p>Ordinateur pour jeux vidéo.</p>
+<p class="price">Prix à confirmer</p>
+<button onclick="detailsProduit('PC Gaming')">Voir détails</button>
+</div>
+
+<div class="card product" data-category="console">
+<div class="product-icon">🕹️</div>
+<h3>Console Gaming</h3>
+<p>Consoles et équipements de jeu.</p>
+<p class="price">Prix à confirmer</p>
+<button onclick="detailsProduit('Console Gaming')">Voir détails</button>
+</div>
+
+</div>
 </section>
 
 <section id="topup">
-  <h2>💎 Game Top-up</h2>
-  <div class="card">
-    <h3>Recharge tes jeux préférés</h3>
-    <p>Découvre bientôt nos services de recharge gaming.</p>
-    <button onclick="contacter('Top-up')">Demander des informations</button>
-  </div>
+<h2 class="section-title">⚡ GAMIX TOP-UP</h2>
+<p class="subtitle">Recharge tes jeux préférés.</p>
+
+<div class="game-list">
+<div class="game">⚽<h3>DLS</h3><p>Dream League Soccer</p></div>
+<div class="game">⚽<h3>FC Mobile</h3><p>Football mobile</p></div>
+<div class="game">🔥<h3>Free Fire</h3><p>Diamants</p></div>
+<div class="game">🎯<h3>PUBG Mobile</h3><p>UC</p></div>
+<div class="game">💥<h3>COD Mobile</h3><p>Points COD</p></div>
+</div>
+
+<p class="info">Les services de recharge et les paiements seront activés après la mise en place des systèmes sécurisés.</p>
 </section>
 
 <section id="tournois">
-  <h2>🏆 GAMIX Champions</h2>
-  <div class="card">
-    <h3>Tournois et compétitions</h3>
-    <p>Organise des tournois, participe aux compétitions et défie d'autres joueurs.</p>
-    <button onclick="contacter('Tournois GAMIX')">En savoir plus</button>
-  </div>
+<h2 class="section-title">🏆 GAMIX Champions</h2>
+<p class="info">
+Participez aux compétitions GAMIX, organisez des tournois,
+affrontez d'autres joueurs et découvrez les classements.
+</p>
+<div class="grid">
+<div class="card">
+<div class="product-icon">🏆</div>
+<h3>Tournois</h3>
+<p>Les compétitions arrivent bientôt.</p>
+</div>
+<div class="card">
+<div class="product-icon">🥇</div>
+<h3>Classements</h3>
+<p>Découvrez les meilleurs joueurs.</p>
+</div>
+<div class="card">
+<div class="product-icon">👥</div>
+<h3>Participants</h3>
+<p>Rejoignez la communauté GAMIX.</p>
+</div>
+</div>
 </section>
 
 <section id="compte">
-  <h2>👤 Espace membre</h2>
-  <div class="card">
-    <p>Les comptes acheteurs et vendeurs seront disponibles prochainement.</p>
-  </div>
+<h2 class="section-title">👤 Espace membre</h2>
+<p class="info">Connectez-vous ou créez votre compte GAMIX.</p>
 </section>
 
+</main>
+
 <footer>
-  <strong>🎮 GAMIX</strong>
-  <p>Buy • Sell • Play • Compete</p>
-  <p>© 2026 GAMIX. Tous droits réservés.</p>
+<h2>🎮 GAMIX</h2>
+<p>BUY • SELL • PLAY • COMPETE</p>
+<p>© 2026 GAMIX. Tous droits réservés.</p>
 </footer>
 
 <script>
-let kreyol = false;
-
-function changerLangue(){
-  kreyol = !kreyol;
-
-  document.getElementById("titre").textContent =
-    kreyol ? "Byenveni sou GAMIX" : "Bienvenue sur GAMIX";
-
-  document.getElementById("description").textContent =
-    kreyol ? "Platfòm pou tout moun ki renmen jwèt videyo." :
-    "La plateforme des passionnés de jeux vidéo.";
-
-  document.getElementById("boutiqueTitre").textContent =
-    kreyol ? "🛒 Boutik Gaming" : "🛒 Boutique Gaming";
+function detailsProduit(nom){
+ alert("Produit : "+nom+"\nLes commandes seront bientôt disponibles sur GAMIX.");
 }
 
-function contacter(produit){
-  alert("GAMIX : Informations sur " + produit + " bientôt disponibles.");
+function filtrerProduits(){
+ const recherche=document.getElementById("searchProduct").value.toLowerCase();
+ const categorie=document.getElementById("categoryFilter").value;
+ document.querySelectorAll(".product").forEach(p=>{
+  const nom=p.innerText.toLowerCase();
+  const cat=p.dataset.category;
+  p.classList.toggle("hidden",
+   !nom.includes(recherche)||(categorie!=="all"&&cat!==categorie)
+  );
+ });
+}
+
+const traductions={
+ fr:{
+  placeholder:"Rechercher un produit...",
+  all:"Toutes les catégories",
+  categories:["Consoles","Accessoires","PC Gaming"]
+ },
+ ht:{
+  placeholder:"Chèche yon pwodwi...",
+  all:"Tout kategori",
+  categories:["Konsòl","Akseswa","PC Gaming"]
+ },
+ en:{
+  placeholder:"Search for a product...",
+  all:"All categories",
+  categories:["Consoles","Accessories","Gaming PC"]
+ },
+ es:{
+  placeholder:"Buscar un producto...",
+  all:"Todas las categorías",
+  categories:["Consolas","Accesorios","PC Gaming"]
+ }
+};
+
+function changerLangue(langue){
+ document.documentElement.lang=langue==="ht"?"ht":langue;
+ document.querySelectorAll("[data-"+langue+"]").forEach(el=>{
+  el.textContent=el.getAttribute("data-"+langue);
+ });
+
+ const t=traductions[langue];
+ document.getElementById("searchProduct").placeholder=t.placeholder;
+
+ const select=document.getElementById("categoryFilter");
+ select.options[0].text=t.all;
+ select.options[1].text=t.categories[0];
+ select.options[2].text=t.categories[1];
+ select.options[3].text=t.categories[2];
 }
 </script>
+
 <script type="module" src="./app.js"></script>
 </body>
 </html>
