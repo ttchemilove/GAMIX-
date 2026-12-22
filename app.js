@@ -253,8 +253,6 @@ Mot de passe oublié ?
 
 <p>Bienvenue dans votre espace GAMIX.</p>
 
-<!-- WALLET -->
-
 <div id="gamix-wallet">
 
 <h3>💳 GAMIX WALLET</h3>
@@ -271,8 +269,6 @@ Wallet en préparation.
 <h3>Historique des transactions</h3>
 <p>Aucune transaction pour le moment.</p>
 </div>
-
-<!-- DLS REGISTRATION -->
 
 <div class="wallet-card">
 
@@ -312,8 +308,6 @@ Envoyer mon inscription
 
 </div>
 </div>
-
-<!-- ADMIN -->
 
 <div id="admin-area" hidden>
 
@@ -387,7 +381,6 @@ togglePassword("loginPassword", "showLoginPassword");
 // ======================================
 
 el("register").onclick = async () => {
-
  const name = el("fullName").value.trim();
  const email = el("email").value.trim();
  const password = el("password").value;
@@ -404,11 +397,8 @@ el("register").onclick = async () => {
  }
 
  try {
-
   const result = await createUserWithEmailAndPassword(
-   auth,
-   email,
-   password
+   auth, email, password
   );
 
   await updateProfile(result.user, {
@@ -423,7 +413,6 @@ el("register").onclick = async () => {
   });
 
   accountMessage("Compte créé avec succès !");
-
  } catch(error) {
   accountMessage("Erreur : " + error.message);
  }
@@ -434,9 +423,7 @@ el("register").onclick = async () => {
 // ======================================
 
 el("login").onclick = async () => {
-
  try {
-
   await signInWithEmailAndPassword(
    auth,
    el("loginEmail").value.trim(),
@@ -444,7 +431,6 @@ el("login").onclick = async () => {
   );
 
   accountMessage("Connexion réussie !");
-
  } catch(error) {
   accountMessage("Erreur : " + error.message);
  }
@@ -455,7 +441,6 @@ el("login").onclick = async () => {
 // ======================================
 
 el("reset").onclick = async () => {
-
  const email = el("loginEmail").value.trim();
 
  if (!email) {
@@ -464,11 +449,8 @@ el("reset").onclick = async () => {
  }
 
  try {
-
   await sendPasswordResetEmail(auth, email);
-
   accountMessage("Consultez votre boîte e-mail.");
-
  } catch(error) {
   accountMessage("Erreur : " + error.message);
  }
@@ -479,13 +461,9 @@ el("reset").onclick = async () => {
 // ======================================
 
 el("logout").onclick = async () => {
-
  try {
-
   await signOut(auth);
-
   accountMessage("Vous êtes déconnecté.");
-
  } catch(error) {
   accountMessage("Erreur : " + error.message);
  }
@@ -521,14 +499,12 @@ step="0.01"
 placeholder="Prix du produit">
 
 <select id="productCategory">
-
 <option value="">Choisir une catégorie</option>
 <option value="console">Consoles</option>
 <option value="accessory">Accessoires</option>
 <option value="pc">PC Gaming</option>
 <option value="game">Jeux vidéo</option>
 <option value="other">Autres</option>
-
 </select>
 
 <button id="publishProduct" type="button">
@@ -559,10 +535,8 @@ if (boutique) {
 // ======================================
 
 el("publishProduct").onclick = async () => {
-
  if (!currentUser ||
      !["seller","both"].includes(currentRole)) {
-
   shopMessage("Vous devez avoir un compte vendeur.");
   return;
  }
@@ -575,13 +549,11 @@ el("publishProduct").onclick = async () => {
  if (!name || !description || !category ||
      el("productPrice").value === "" ||
      !Number.isFinite(price) || price < 0) {
-
   shopMessage("Veuillez remplir correctement tous les champs.");
   return;
  }
 
  try {
-
   await addDoc(collection(db, "products"), {
    name,
    description,
@@ -597,7 +569,6 @@ el("publishProduct").onclick = async () => {
   el("productCategory").value = "";
 
   shopMessage("Produit publié avec succès !");
-
  } catch(error) {
   shopMessage("Erreur : " + error.message);
  }
@@ -608,9 +579,7 @@ el("publishProduct").onclick = async () => {
 // ======================================
 
 function displayProducts() {
-
  const container = el("publishedProducts");
-
  container.replaceChildren();
 
  if (stopProducts) {
@@ -619,9 +588,7 @@ function displayProducts() {
 
  stopProducts = onSnapshot(
   collection(db, "products"),
-
   snapshot => {
-
    container.replaceChildren();
 
    if (snapshot.empty) {
@@ -631,7 +598,6 @@ function displayProducts() {
    }
 
    snapshot.forEach(productDoc => {
-
     const product = productDoc.data();
     const id = productDoc.id;
 
@@ -660,27 +626,16 @@ function displayProducts() {
      edit.textContent = "Modifier";
 
      edit.onclick = async () => {
-
-      const newName = prompt(
-       "Nouveau nom :",
-       product.name
-      );
-
+      const newName = prompt("Nouveau nom :", product.name);
       if (newName === null || !newName.trim()) return;
 
       const newDescription = prompt(
-       "Nouvelle description :",
-       product.description
+       "Nouvelle description :", product.description
       );
-
       if (newDescription === null ||
           !newDescription.trim()) return;
 
-      const newPrice = prompt(
-       "Nouveau prix :",
-       product.price
-      );
-
+      const newPrice = prompt("Nouveau prix :", product.price);
       if (newPrice === null || newPrice.trim() === "") return;
 
       const parsedPrice = Number(newPrice);
@@ -691,13 +646,11 @@ function displayProducts() {
       }
 
       try {
-
        await updateDoc(doc(db, "products", id), {
         name:newName.trim(),
         description:newDescription.trim(),
         price:parsedPrice
        });
-
       } catch(error) {
        alert("Erreur : " + error.message);
       }
@@ -707,13 +660,10 @@ function displayProducts() {
      remove.textContent = "Supprimer";
 
      remove.onclick = async () => {
-
       if (!confirm("Supprimer ce produit ?")) return;
 
       try {
-
        await deleteDoc(doc(db, "products", id));
-
       } catch(error) {
        alert("Erreur : " + error.message);
       }
@@ -723,10 +673,8 @@ function displayProducts() {
     }
 
     container.appendChild(card);
-
    });
   },
-
   error => {
    container.textContent = "Erreur : " + error.message;
   }
@@ -738,26 +686,18 @@ function displayProducts() {
 // ======================================
 
 async function loadPaymentNumbers() {
-
  try {
-
   const ref = doc(db, "settings", "paymentMethods");
   const snapshot = await getDoc(ref);
 
   if (snapshot.exists()) {
-
    const data = snapshot.data();
-
    el("adminMonCash").value = data.monCash || "";
    el("adminNatCash").value = data.natCash || "";
-
   }
-
  } catch(error) {
-
   el("adminMessage").textContent =
    "Erreur de chargement : " + error.message;
-
  }
 }
 
@@ -766,7 +706,6 @@ async function loadPaymentNumbers() {
 // ======================================
 
 el("savePaymentNumbers").onclick = async () => {
-
  if (!isAdmin) {
   el("adminMessage").textContent =
    "Accès administrateur refusé.";
@@ -777,15 +716,12 @@ el("savePaymentNumbers").onclick = async () => {
  const natCash = el("adminNatCash").value.trim();
 
  if (!monCash || !natCash) {
-
   el("adminMessage").textContent =
    "Entrez les deux numéros de paiement.";
-
   return;
  }
 
  try {
-
   await setDoc(
    doc(db, "settings", "paymentMethods"),
    {
@@ -797,12 +733,9 @@ el("savePaymentNumbers").onclick = async () => {
 
   el("adminMessage").textContent =
    "Numéros enregistrés avec succès.";
-
  } catch(error) {
-
   el("adminMessage").textContent =
    "Erreur : " + error.message;
-
  }
 };
 
@@ -811,7 +744,6 @@ el("savePaymentNumbers").onclick = async () => {
 // ======================================
 
 el("registerLeague").onclick = async () => {
-
  if (!currentUser) {
   el("leagueMessage").textContent =
    "Connectez-vous d'abord.";
@@ -829,33 +761,24 @@ el("registerLeague").onclick = async () => {
  if (!teamName || !captainName || !dlsId ||
      !paymentMethod || !payerPhone ||
      !transactionReference) {
-
   el("leagueMessage").textContent =
    "Veuillez remplir tous les champs.";
-
   return;
  }
 
  try {
-
   await addDoc(collection(db, "leagueRegistrations"), {
-
    teamName,
    captainName,
    dlsId,
    paymentMethod,
    payerPhone,
    transactionReference,
-
    amount:REGISTRATION_FEE,
-
    userId:currentUser.uid,
    email:currentUser.email,
-
    status:"pending",
-
    createdAt:serverTimestamp()
-
   });
 
   el("teamName").value = "";
@@ -867,12 +790,9 @@ el("registerLeague").onclick = async () => {
 
   el("leagueMessage").textContent =
    "Inscription envoyée ! En attente de vérification du paiement.";
-
  } catch(error) {
-
   el("leagueMessage").textContent =
    "Erreur : " + error.message;
-
  }
 };
 
@@ -881,7 +801,6 @@ el("registerLeague").onclick = async () => {
 // ======================================
 
 function displayAdminRegistrations() {
-
  const container = el("adminRegistrations");
 
  if (!isAdmin) return;
@@ -891,11 +810,8 @@ function displayAdminRegistrations() {
  }
 
  stopRegistrations = onSnapshot(
-
   collection(db, "leagueRegistrations"),
-
   snapshot => {
-
    container.replaceChildren();
 
    if (snapshot.empty) {
@@ -905,7 +821,6 @@ function displayAdminRegistrations() {
    }
 
    snapshot.forEach(registrationDoc => {
-
     const data = registrationDoc.data();
     const id = registrationDoc.id;
 
@@ -916,7 +831,6 @@ function displayAdminRegistrations() {
     title.textContent = data.teamName || "Équipe";
 
     const details = document.createElement("p");
-
     details.textContent =
      "Capitaine : " + (data.captainName || "") +
      "\nDLS ID : " + (data.dlsId || "") +
@@ -928,22 +842,18 @@ function displayAdminRegistrations() {
      "\nE-mail : " + (data.email || "");
 
     details.style.whiteSpace = "pre-line";
-
     card.append(title, details);
 
     if (data.status === "pending") {
-
      const approve = document.createElement("button");
      approve.textContent = "Accepter";
 
      approve.onclick = async () => {
-
       if (!confirm(
        "As-tu vérifié que les 500 HTG ont bien été reçus ?"
       )) return;
 
       try {
-
        await updateDoc(
         doc(db, "leagueRegistrations", id),
         {
@@ -951,7 +861,6 @@ function displayAdminRegistrations() {
          reviewedAt:serverTimestamp()
         }
        );
-
       } catch(error) {
        alert("Erreur : " + error.message);
       }
@@ -961,11 +870,9 @@ function displayAdminRegistrations() {
      reject.textContent = "Refuser";
 
      reject.onclick = async () => {
-
       if (!confirm("Refuser cette inscription ?")) return;
 
       try {
-
        await updateDoc(
         doc(db, "leagueRegistrations", id),
         {
@@ -973,7 +880,6 @@ function displayAdminRegistrations() {
          reviewedAt:serverTimestamp()
         }
        );
-
       } catch(error) {
        alert("Erreur : " + error.message);
       }
@@ -983,15 +889,11 @@ function displayAdminRegistrations() {
     }
 
     container.appendChild(card);
-
    });
   },
-
   error => {
-
    container.textContent =
     "Erreur : " + error.message;
-
   }
  );
 }
@@ -1037,11 +939,9 @@ onAuthStateChanged(auth, async user => {
    el("seller-form").hidden =
     !["seller","both"].includes(currentRole);
 
-   const token = await user.getIdTokenResult(true);
-
-   isAdmin =
-    user.uid === ADMIN_UID &&
-    token.claims.admin === true;
+   // ADMINISTRATEUR PRINCIPAL GAMIX
+   // Vérification directe de l'UID Firebase
+   isAdmin = user.uid === ADMIN_UID;
 
    el("admin-area").hidden = !isAdmin;
 
