@@ -22,9 +22,33 @@ import {
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
-// =============================
-// GAMIX ACCOUNT
-// =============================
+// ======================================
+// GAMIX CONFIGURATION
+// ======================================
+
+const ADMIN_UID = "ZVRrZbwYkVZuRlmdbQie2";
+const REGISTRATION_FEE = 500;
+
+const el = id => document.getElementById(id);
+
+let currentUser = null;
+let currentRole = null;
+let isAdmin = false;
+
+let stopProducts = null;
+let stopRegistrations = null;
+
+function accountMessage(text) {
+  el("accountMessage").textContent = text;
+}
+
+function shopMessage(text) {
+  el("shopMessage").textContent = text;
+}
+
+// ======================================
+// GAMIX ACCOUNT INTERFACE
+// ======================================
 
 const account = document.getElementById("compte");
 
@@ -33,6 +57,11 @@ section.id = "gamix-account";
 
 section.innerHTML = `
 <style>
+#gamix-account,
+#gamix-shop {
+ color:white;
+}
+
 #gamix-account .account-box,
 #gamix-shop .shop-box {
  background:#14243a;
@@ -64,7 +93,17 @@ section.innerHTML = `
 
 #gamix-account button,
 #gamix-shop button {
- margin:5px;
+ padding:10px 14px;
+ border:0;
+ border-radius:7px;
+ background:#0284c7;
+ color:white;
+ cursor:pointer;
+ margin:5px 0;
+}
+
+#gamix-account button:disabled {
+ opacity:.5;
 }
 
 #gamix-account .password-box {
@@ -78,7 +117,6 @@ section.innerHTML = `
 }
 
 #gamix-account .eye {
- padding:10px;
  background:#263e5d;
 }
 
@@ -88,8 +126,9 @@ section.innerHTML = `
  overflow-wrap:anywhere;
 }
 
-#gamix-shop .product-card {
- background:#14243a;
+#gamix-shop .product-card,
+#gamix-account .admin-card {
+ background:#142f4d;
  border:1px solid #263e5d;
  border-radius:12px;
  padding:15px;
@@ -106,10 +145,6 @@ section.innerHTML = `
  color:#38bdf8;
  font-weight:bold;
 }
-
-/* =============================
-   GAMIX WALLET
-============================= */
 
 #gamix-wallet {
  background:#0b1b30;
@@ -155,36 +190,29 @@ section.innerHTML = `
  margin:8px 0;
 }
 
-#gamix-wallet button:disabled {
- opacity:0.6;
- cursor:not-allowed;
-}
-
-#gamix-wallet .wallet-info {
- background:#14243a;
- border-radius:10px;
- padding:12px;
- margin-top:12px;
-}
-
-#gamix-wallet .wallet-info p {
- margin:8px 0;
+#gamix-account .admin-card button {
+ margin-right:6px;
 }
 </style>
 
 <div class="account-box">
+
 <h2>🎮 GAMIX - Espace membre</h2>
 
 <div id="auth-form">
 
 <h3>Créer un compte</h3>
+
 <input id="fullName" placeholder="Nom complet">
-<input id="email" type="email" placeholder="Adresse e-mail">
+
+<input id="email" type="email"
+placeholder="Adresse e-mail">
 
 <div class="password-box">
 <input id="password" type="password"
 placeholder="Créer un mot de passe">
-<button class="eye" id="showPassword" type="button">👁️</button>
+<button class="eye" id="showPassword"
+type="button">👁️</button>
 </div>
 
 <select id="role">
@@ -193,28 +221,39 @@ placeholder="Créer un mot de passe">
 <option value="both">Acheteur et vendeur</option>
 </select>
 
-<button id="register" type="button">S'inscrire</button>
+<button id="register" type="button">
+S'inscrire
+</button>
 
 <hr>
 
 <h3>Se connecter</h3>
-<input id="loginEmail" type="email" placeholder="Adresse e-mail">
+
+<input id="loginEmail" type="email"
+placeholder="Adresse e-mail">
 
 <div class="password-box">
 <input id="loginPassword" type="password"
 placeholder="Mot de passe">
-<button class="eye" id="showLoginPassword" type="button">👁️</button>
+<button class="eye" id="showLoginPassword"
+type="button">👁️</button>
 </div>
 
 <button id="login" type="button">Connexion</button>
-<button id="reset" type="button">Mot de passe oublié ?</button>
+
+<button id="reset" type="button">
+Mot de passe oublié ?
+</button>
+
 </div>
 
 <div id="user-panel" hidden>
+
 <h3 id="welcome"></h3>
+
 <p>Bienvenue dans votre espace GAMIX.</p>
 
-<!-- GAMIX WALLET -->
+<!-- WALLET -->
 
 <div id="gamix-wallet">
 
@@ -224,62 +263,98 @@ placeholder="Mot de passe">
 <p>Mon solde disponible</p>
 <h2>0 HTG</h2>
 <p class="wallet-status">
-Wallet en préparation — aucun paiement actif.
+Wallet en préparation.
 </p>
 </div>
 
-<div class="wallet-info">
-<h3>➕ Recharger mon compte</h3>
-
-<input
-type="number"
-id="walletAmount"
-min="100"
-placeholder="Montant à recharger (HTG)"
->
-
-<button type="button" disabled>
-Recharger mon Wallet
-</button>
-
-<p class="wallet-status">
-Les rechages seront activés après connexion
-à un service de paiement sécurisé.
-</p>
-</div>
-
-<div class="wallet-info">
-<h3>🏆 GAMIX DLS LEAGUE</h3>
-
-<p>Frè d'inscription : <strong>500 HTG</strong></p>
-
-<button type="button" disabled>
-Payer l'inscription
-</button>
-
-<p class="wallet-status">
-Le paiement sera activé après configuration
-du système de transactions sécurisé.
-</p>
-</div>
-
-<div class="wallet-info">
-<h3>📜 Historique des transactions</h3>
+<div class="wallet-card">
+<h3>Historique des transactions</h3>
 <p>Aucune transaction pour le moment.</p>
 </div>
 
+<!-- DLS REGISTRATION -->
+
+<div class="wallet-card">
+
+<h3>🏆 GAMIX DLS LEAGUE</h3>
+
+<p>Frais d'inscription :
+<strong>500 HTG</strong>
+</p>
+
+<input id="teamName"
+placeholder="Nom de ton équipe">
+
+<input id="captainName"
+placeholder="Nom du capitaine">
+
+<input id="dlsId"
+placeholder="Identifiant DLS">
+
+<select id="paymentMethod">
+<option value="">Choisir le paiement</option>
+<option value="MonCash">MonCash</option>
+<option value="NatCash">NatCash</option>
+</select>
+
+<input id="payerPhone"
+type="tel"
+placeholder="Numéro utilisé pour le transfert">
+
+<input id="transactionReference"
+placeholder="Référence de la transaction">
+
+<button id="registerLeague" type="button">
+Envoyer mon inscription
+</button>
+
+<p id="leagueMessage" class="wallet-status"></p>
+
 </div>
+</div>
+
+<!-- ADMIN -->
 
 <div id="admin-area" hidden>
+
 <hr>
-<h3>🛡️ GAMIX Administration</h3>
-<p>Accès administrateur autorisé.</p>
+
+<h2>🛡️ GAMIX Administration</h2>
+
+<h3>Configuration des paiements</h3>
+
+<label>Numéro MonCash</label>
+<input id="adminMonCash"
+placeholder="Numéro MonCash">
+
+<label>Numéro NatCash</label>
+<input id="adminNatCash"
+placeholder="Numéro NatCash">
+
+<button id="savePaymentNumbers" type="button">
+Enregistrer les numéros
+</button>
+
+<p id="adminMessage" class="status"></p>
+
+<hr>
+
+<h3>📋 Inscriptions DLS</h3>
+
+<div id="adminRegistrations">
+Chargement des inscriptions...
 </div>
 
-<button id="logout" type="button">Déconnexion</button>
+</div>
+
+<button id="logout" type="button">
+Déconnexion
+</button>
+
 </div>
 
 <p class="status" id="accountMessage"></p>
+
 </div>
 `;
 
@@ -289,11 +364,9 @@ if (account) {
  document.body.appendChild(section);
 }
 
-const el = id => document.getElementById(id);
-
-const message = text => {
- el("accountMessage").textContent = text;
-};
+// ======================================
+// PASSWORD VISIBILITY
+// ======================================
 
 function togglePassword(inputId, buttonId) {
  const input = el(inputId);
@@ -309,32 +382,38 @@ function togglePassword(inputId, buttonId) {
 togglePassword("password", "showPassword");
 togglePassword("loginPassword", "showLoginPassword");
 
-// =============================
+// ======================================
 // CREATE ACCOUNT
-// =============================
+// ======================================
 
 el("register").onclick = async () => {
+
  const name = el("fullName").value.trim();
  const email = el("email").value.trim();
  const password = el("password").value;
  const role = el("role").value;
 
  if (!name || !email || !password) {
-  message("Veuillez remplir tous les champs.");
+  accountMessage("Veuillez remplir tous les champs.");
   return;
  }
 
  if (password.length < 6) {
-  message("Le mot de passe doit contenir au moins 6 caractères.");
+  accountMessage("Le mot de passe doit contenir au moins 6 caractères.");
   return;
  }
 
  try {
+
   const result = await createUserWithEmailAndPassword(
-   auth, email, password
+   auth,
+   email,
+   password
   );
 
-  await updateProfile(result.user, {displayName:name});
+  await updateProfile(result.user, {
+   displayName:name
+  });
 
   await setDoc(doc(db, "users", result.user.uid), {
    name,
@@ -343,91 +422,113 @@ el("register").onclick = async () => {
    createdAt:serverTimestamp()
   });
 
-  message("Compte créé avec succès !");
+  accountMessage("Compte créé avec succès !");
+
  } catch(error) {
-  message("Erreur : " + error.message);
+  accountMessage("Erreur : " + error.message);
  }
 };
 
-// =============================
+// ======================================
 // LOGIN
-// =============================
+// ======================================
 
 el("login").onclick = async () => {
+
  try {
+
   await signInWithEmailAndPassword(
    auth,
    el("loginEmail").value.trim(),
    el("loginPassword").value
   );
 
-  message("Connexion réussie !");
+  accountMessage("Connexion réussie !");
+
  } catch(error) {
-  message("Erreur : " + error.message);
+  accountMessage("Erreur : " + error.message);
  }
 };
 
-// =============================
+// ======================================
 // PASSWORD RESET
-// =============================
+// ======================================
 
 el("reset").onclick = async () => {
+
  const email = el("loginEmail").value.trim();
 
  if (!email) {
-  message("Entrez votre adresse e-mail.");
+  accountMessage("Entrez votre adresse e-mail.");
   return;
  }
 
  try {
+
   await sendPasswordResetEmail(auth, email);
-  message("Consultez votre boîte e-mail.");
+
+  accountMessage("Consultez votre boîte e-mail.");
+
  } catch(error) {
-  message("Erreur : " + error.message);
+  accountMessage("Erreur : " + error.message);
  }
 };
 
-// =============================
+// ======================================
 // LOGOUT
-// =============================
+// ======================================
 
 el("logout").onclick = async () => {
+
  try {
+
   await signOut(auth);
-  message("Vous êtes déconnecté.");
+
+  accountMessage("Vous êtes déconnecté.");
+
  } catch(error) {
-  message("Erreur : " + error.message);
+  accountMessage("Erreur : " + error.message);
  }
 };
 
-// =============================
+// ======================================
 // GAMIX SHOP
-// =============================
+// ======================================
 
 const shop = document.createElement("section");
 shop.id = "gamix-shop";
 
 shop.innerHTML = `
-<h2 class="section-title">🛒 GAMIX - Publier un produit</h2>
+
+<h2 class="section-title">
+🛒 GAMIX - Publier un produit
+</h2>
 
 <div class="shop-box" id="seller-form" hidden>
+
 <h3>Ajouter un produit</h3>
 
-<input id="productName" placeholder="Nom du produit">
+<input id="productName"
+placeholder="Nom du produit">
 
 <textarea id="productDescription"
 placeholder="Description du produit"></textarea>
 
-<input id="productPrice" type="number"
-min="0" step="0.01" placeholder="Prix du produit">
+<input id="productPrice"
+type="number"
+min="0"
+step="0.01"
+placeholder="Prix du produit">
 
 <select id="productCategory">
+
 <option value="">Choisir une catégorie</option>
 <option value="console">Consoles</option>
 <option value="accessory">Accessoires</option>
 <option value="pc">PC Gaming</option>
 <option value="game">Jeux vidéo</option>
 <option value="other">Autres</option>
+
 </select>
 
 <button id="publishProduct" type="button">
@@ -435,9 +536,13 @@ Publier le produit
 </button>
 
 <p class="status" id="shopMessage"></p>
+
 </div>
 
-<h2 class="section-title">🎮 Produits disponibles</h2>
+<h2 class="section-title">
+🎮 Produits disponibles
+</h2>
+
 <div id="publishedProducts"></div>
 `;
 
@@ -449,20 +554,15 @@ if (boutique) {
  document.body.appendChild(shop);
 }
 
-const shopMessage = text => {
- el("shopMessage").textContent = text;
-};
-
-let currentUser = null;
-let currentRole = null;
-let stopProducts = null;
-
-// =============================
+// ======================================
 // PUBLISH PRODUCT
-// =============================
+// ======================================
 
 el("publishProduct").onclick = async () => {
- if (!currentUser || !["seller","both"].includes(currentRole)) {
+
+ if (!currentUser ||
+     !["seller","both"].includes(currentRole)) {
+
   shopMessage("Vous devez avoir un compte vendeur.");
   return;
  }
@@ -475,11 +575,13 @@ el("publishProduct").onclick = async () => {
  if (!name || !description || !category ||
      el("productPrice").value === "" ||
      !Number.isFinite(price) || price < 0) {
+
   shopMessage("Veuillez remplir correctement tous les champs.");
   return;
  }
 
  try {
+
   await addDoc(collection(db, "products"), {
    name,
    description,
@@ -495,32 +597,41 @@ el("publishProduct").onclick = async () => {
   el("productCategory").value = "";
 
   shopMessage("Produit publié avec succès !");
+
  } catch(error) {
   shopMessage("Erreur : " + error.message);
  }
 };
 
-// =============================
+// ======================================
 // DISPLAY PRODUCTS
-// =============================
+// ======================================
 
 function displayProducts() {
+
  const container = el("publishedProducts");
+
  container.replaceChildren();
 
- if (stopProducts) stopProducts();
+ if (stopProducts) {
+  stopProducts();
+ }
 
  stopProducts = onSnapshot(
   collection(db, "products"),
+
   snapshot => {
+
    container.replaceChildren();
 
    if (snapshot.empty) {
-    container.textContent = "Aucun produit publié pour le moment.";
+    container.textContent =
+     "Aucun produit publié pour le moment.";
     return;
    }
 
    snapshot.forEach(productDoc => {
+
     const product = productDoc.data();
     const id = productDoc.id;
 
@@ -535,7 +646,7 @@ function displayProducts() {
 
     const price = document.createElement("p");
     price.className = "product-price";
-    price.textContent = "Prix : " + product.price;
+    price.textContent = "Prix : " + product.price + " HTG";
 
     const category = document.createElement("p");
     category.textContent = "Catégorie : " + product.category;
@@ -549,15 +660,27 @@ function displayProducts() {
      edit.textContent = "Modifier";
 
      edit.onclick = async () => {
-      const newName = prompt("Nouveau nom :", product.name);
+
+      const newName = prompt(
+       "Nouveau nom :",
+       product.name
+      );
+
       if (newName === null || !newName.trim()) return;
 
       const newDescription = prompt(
-       "Nouvelle description :", product.description
+       "Nouvelle description :",
+       product.description
       );
-      if (newDescription === null || !newDescription.trim()) return;
 
-      const newPrice = prompt("Nouveau prix :", product.price);
+      if (newDescription === null ||
+          !newDescription.trim()) return;
+
+      const newPrice = prompt(
+       "Nouveau prix :",
+       product.price
+      );
+
       if (newPrice === null || newPrice.trim() === "") return;
 
       const parsedPrice = Number(newPrice);
@@ -568,11 +691,13 @@ function displayProducts() {
       }
 
       try {
+
        await updateDoc(doc(db, "products", id), {
         name:newName.trim(),
         description:newDescription.trim(),
         price:parsedPrice
        });
+
       } catch(error) {
        alert("Erreur : " + error.message);
       }
@@ -582,10 +707,13 @@ function displayProducts() {
      remove.textContent = "Supprimer";
 
      remove.onclick = async () => {
+
       if (!confirm("Supprimer ce produit ?")) return;
 
       try {
+
        await deleteDoc(doc(db, "products", id));
+
       } catch(error) {
        alert("Erreur : " + error.message);
       }
@@ -595,28 +723,301 @@ function displayProducts() {
     }
 
     container.appendChild(card);
+
    });
   },
+
   error => {
    container.textContent = "Erreur : " + error.message;
   }
  );
 }
 
-// =============================
+// ======================================
+// LOAD PAYMENT NUMBERS
+// ======================================
+
+async function loadPaymentNumbers() {
+
+ try {
+
+  const ref = doc(db, "settings", "paymentMethods");
+  const snapshot = await getDoc(ref);
+
+  if (snapshot.exists()) {
+
+   const data = snapshot.data();
+
+   el("adminMonCash").value = data.monCash || "";
+   el("adminNatCash").value = data.natCash || "";
+
+  }
+
+ } catch(error) {
+
+  el("adminMessage").textContent =
+   "Erreur de chargement : " + error.message;
+
+ }
+}
+
+// ======================================
+// SAVE PAYMENT NUMBERS
+// ======================================
+
+el("savePaymentNumbers").onclick = async () => {
+
+ if (!isAdmin) {
+  el("adminMessage").textContent =
+   "Accès administrateur refusé.";
+  return;
+ }
+
+ const monCash = el("adminMonCash").value.trim();
+ const natCash = el("adminNatCash").value.trim();
+
+ if (!monCash || !natCash) {
+
+  el("adminMessage").textContent =
+   "Entrez les deux numéros de paiement.";
+
+  return;
+ }
+
+ try {
+
+  await setDoc(
+   doc(db, "settings", "paymentMethods"),
+   {
+    monCash,
+    natCash,
+    updatedAt:serverTimestamp()
+   }
+  );
+
+  el("adminMessage").textContent =
+   "Numéros enregistrés avec succès.";
+
+ } catch(error) {
+
+  el("adminMessage").textContent =
+   "Erreur : " + error.message;
+
+ }
+};
+
+// ======================================
+// DLS LEAGUE REGISTRATION
+// ======================================
+
+el("registerLeague").onclick = async () => {
+
+ if (!currentUser) {
+  el("leagueMessage").textContent =
+   "Connectez-vous d'abord.";
+  return;
+ }
+
+ const teamName = el("teamName").value.trim();
+ const captainName = el("captainName").value.trim();
+ const dlsId = el("dlsId").value.trim();
+ const paymentMethod = el("paymentMethod").value;
+ const payerPhone = el("payerPhone").value.trim();
+ const transactionReference =
+  el("transactionReference").value.trim();
+
+ if (!teamName || !captainName || !dlsId ||
+     !paymentMethod || !payerPhone ||
+     !transactionReference) {
+
+  el("leagueMessage").textContent =
+   "Veuillez remplir tous les champs.";
+
+  return;
+ }
+
+ try {
+
+  await addDoc(collection(db, "leagueRegistrations"), {
+
+   teamName,
+   captainName,
+   dlsId,
+   paymentMethod,
+   payerPhone,
+   transactionReference,
+
+   amount:REGISTRATION_FEE,
+
+   userId:currentUser.uid,
+   email:currentUser.email,
+
+   status:"pending",
+
+   createdAt:serverTimestamp()
+
+  });
+
+  el("teamName").value = "";
+  el("captainName").value = "";
+  el("dlsId").value = "";
+  el("paymentMethod").value = "";
+  el("payerPhone").value = "";
+  el("transactionReference").value = "";
+
+  el("leagueMessage").textContent =
+   "Inscription envoyée ! En attente de vérification du paiement.";
+
+ } catch(error) {
+
+  el("leagueMessage").textContent =
+   "Erreur : " + error.message;
+
+ }
+};
+
+// ======================================
+// ADMIN: DISPLAY REGISTRATIONS
+// ======================================
+
+function displayAdminRegistrations() {
+
+ const container = el("adminRegistrations");
+
+ if (!isAdmin) return;
+
+ if (stopRegistrations) {
+  stopRegistrations();
+ }
+
+ stopRegistrations = onSnapshot(
+
+  collection(db, "leagueRegistrations"),
+
+  snapshot => {
+
+   container.replaceChildren();
+
+   if (snapshot.empty) {
+    container.textContent =
+     "Aucune inscription pour le moment.";
+    return;
+   }
+
+   snapshot.forEach(registrationDoc => {
+
+    const data = registrationDoc.data();
+    const id = registrationDoc.id;
+
+    const card = document.createElement("div");
+    card.className = "admin-card";
+
+    const title = document.createElement("h3");
+    title.textContent = data.teamName || "Équipe";
+
+    const details = document.createElement("p");
+
+    details.textContent =
+     "Capitaine : " + (data.captainName || "") +
+     "\nDLS ID : " + (data.dlsId || "") +
+     "\nPaiement : " + (data.paymentMethod || "") +
+     "\nTéléphone : " + (data.payerPhone || "") +
+     "\nRéférence : " + (data.transactionReference || "") +
+     "\nMontant : " + (data.amount || 0) + " HTG" +
+     "\nStatut : " + (data.status || "pending") +
+     "\nE-mail : " + (data.email || "");
+
+    details.style.whiteSpace = "pre-line";
+
+    card.append(title, details);
+
+    if (data.status === "pending") {
+
+     const approve = document.createElement("button");
+     approve.textContent = "Accepter";
+
+     approve.onclick = async () => {
+
+      if (!confirm(
+       "As-tu vérifié que les 500 HTG ont bien été reçus ?"
+      )) return;
+
+      try {
+
+       await updateDoc(
+        doc(db, "leagueRegistrations", id),
+        {
+         status:"approved",
+         reviewedAt:serverTimestamp()
+        }
+       );
+
+      } catch(error) {
+       alert("Erreur : " + error.message);
+      }
+     };
+
+     const reject = document.createElement("button");
+     reject.textContent = "Refuser";
+
+     reject.onclick = async () => {
+
+      if (!confirm("Refuser cette inscription ?")) return;
+
+      try {
+
+       await updateDoc(
+        doc(db, "leagueRegistrations", id),
+        {
+         status:"rejected",
+         reviewedAt:serverTimestamp()
+        }
+       );
+
+      } catch(error) {
+       alert("Erreur : " + error.message);
+      }
+     };
+
+     card.append(approve, reject);
+    }
+
+    container.appendChild(card);
+
+   });
+  },
+
+  error => {
+
+   container.textContent =
+    "Erreur : " + error.message;
+
+  }
+ );
+}
+
+// ======================================
 // AUTH STATE
-// =============================
+// ======================================
 
 onAuthStateChanged(auth, async user => {
+
  currentUser = user;
  currentRole = null;
+ isAdmin = false;
 
  if (stopProducts) {
   stopProducts();
   stopProducts = null;
  }
 
+ if (stopRegistrations) {
+  stopRegistrations();
+  stopRegistrations = null;
+ }
+
  if (user) {
+
   el("auth-form").hidden = true;
   el("user-panel").hidden = false;
 
@@ -624,7 +1025,10 @@ onAuthStateChanged(auth, async user => {
    "Bienvenue " + (user.displayName || user.email);
 
   try {
-   const profile = await getDoc(doc(db, "users", user.uid));
+
+   const profile = await getDoc(
+    doc(db, "users", user.uid)
+   );
 
    if (profile.exists()) {
     currentRole = profile.data().role;
@@ -634,19 +1038,37 @@ onAuthStateChanged(auth, async user => {
     !["seller","both"].includes(currentRole);
 
    const token = await user.getIdTokenResult(true);
-   el("admin-area").hidden = token.claims.admin !== true;
+
+   isAdmin =
+    user.uid === ADMIN_UID &&
+    token.claims.admin === true;
+
+   el("admin-area").hidden = !isAdmin;
+
+   if (isAdmin) {
+    await loadPaymentNumbers();
+    displayAdminRegistrations();
+   }
 
   } catch(error) {
+
    el("seller-form").hidden = true;
-   message("Erreur de chargement du compte : " + error.message);
+
+   accountMessage(
+    "Erreur de chargement : " + error.message
+   );
+
   }
 
  } else {
+
   el("auth-form").hidden = false;
   el("user-panel").hidden = true;
   el("admin-area").hidden = true;
   el("seller-form").hidden = true;
+
  }
 
  displayProducts();
+
 });
