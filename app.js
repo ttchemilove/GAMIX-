@@ -1,4 +1,3 @@
-
 import { auth, db } from "./firebase.js";
 
 import {
@@ -40,6 +39,7 @@ let isAdmin = false;
 let stopProducts = null;
 let stopRegistrations = null;
 let stopMyRegistration = null;
+let stopApprovedTeams = null;
 
 const WHATSAPP_GROUP_LINK =
  "https://chat.whatsapp.com/HDxJpIeNa082ulFRcn0VN6?s=sh&p=a&iam=2";
@@ -294,6 +294,21 @@ Envoyer mon inscription
 </button>
 
 <p id="leagueMessage" class="wallet-status"></p>
+
+<div id="approvedTeamsArea"
+style="margin-top:18px;background:#0b1b30;padding:14px;border-radius:10px">
+
+<h3>🏆 Équipes officiellement validées</h3>
+
+<p style="color:#94a3b8">
+Les équipes acceptées par l'administration apparaîtront ici.
+</p>
+
+<div id="approvedTeamsList">
+Chargement des équipes...
+</div>
+
+</div>
 
 <div id="joinGroupArea" hidden
 style="background:#14532d;padding:14px;border-radius:10px;margin-top:12px;text-align:center">
@@ -801,6 +816,58 @@ el("registerLeague").onclick = async () => {
 };
 
 // ======================================
+// PUBLIC APPROVED TEAMS
+// ======================================
+
+function displayApprovedTeams() {
+ const container = el("approvedTeamsList");
+ if (!container) return;
+
+ if (stopApprovedTeams) {
+  stopApprovedTeams();
+  stopApprovedTeams = null;
+ }
+
+ stopApprovedTeams = onSnapshot(
+  collection(db, "approvedTeams"),
+  snapshot => {
+   container.replaceChildren();
+
+   if (snapshot.empty) {
+    container.textContent = "Aucune équipe validée pour le moment.";
+    return;
+   }
+
+   snapshot.forEach(teamDoc => {
+    const team = teamDoc.data();
+
+    const card = document.createElement("div");
+    card.style.cssText =
+     "background:#142f4d;border:1px solid #263e5d;border-radius:10px;padding:12px;margin:10px 0";
+
+    const name = document.createElement("h4");
+    name.textContent = team.teamName || "Équipe";
+
+    const captain = document.createElement("p");
+    captain.textContent =
+     "Capitaine : " + (team.captainName || "Non précisé");
+
+    const status = document.createElement("p");
+    status.textContent = "✅ Inscription validée";
+    status.style.color = "#4ade80";
+
+    card.append(name, captain, status);
+    container.appendChild(card);
+   });
+  },
+  error => {
+   container.textContent =
+    "Impossible de charger les équipes : " + error.message;
+  }
+ );
+}
+
+// ======================================
 // SHOW WHATSAPP BUTTON AFTER ADMIN APPROVAL
 // ======================================
 
@@ -893,11 +960,21 @@ function displayAdminRegistrations() {
       if (!confirm("As-tu vérifié que les 500 HTG ont bien été reçus ?")) return;
 
       try {
+       // Publier uniquement les informations non privées.
+       await setDoc(doc(db, "approvedTeams", id), {
+        teamName: data.teamName || "Équipe",
+        captainName: data.captainName || "Non précisé",
+        status: "approved",
+        approvedAt: serverTimestamp()
+       });
+
+       // Mettre à jour l'inscription privée.
        await updateDoc(doc(db, "leagueRegistrations", id), {
         status:"approved",
         paymentStatus:"paid",
         reviewedAt:serverTimestamp()
        });
+
       } catch(error) {
        alert("Erreur : " + error.message);
       }
@@ -910,6 +987,8 @@ function displayAdminRegistrations() {
       if (!confirm("Refuser cette inscription ?")) return;
 
       try {
+       await deleteDoc(doc(db, "approvedTeams", id));
+
        await updateDoc(doc(db, "leagueRegistrations", id), {
         status:"rejected",
         reviewedAt:serverTimestamp()
@@ -994,4 +1073,5 @@ onAuthStateChanged(auth, async user => {
  }
 
  displayProducts();
+ displayApprovedTeams();
 });
