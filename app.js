@@ -289,7 +289,6 @@ placeholder="Identifiant DLS">
 
 <select id="paymentMethod">
 <option value="">Choisir le paiement</option>
-<option value="MonCash">MonCash</option>
 <option value="NatCash">NatCash</option>
 </select>
 
@@ -317,11 +316,11 @@ Envoyer mon inscription
 
 <h3>Configuration des paiements</h3>
 
-<label>Numéro MonCash</label>
+<label>Numéro MonCash (facultatif)</label>
 <input id="adminMonCash"
 placeholder="Numéro MonCash">
 
-<label>Numéro NatCash</label>
+<label>Numéro NatCash (obligatoire)</label>
 <input id="adminNatCash"
 placeholder="Numéro NatCash">
 
@@ -715,9 +714,9 @@ el("savePaymentNumbers").onclick = async () => {
  const monCash = el("adminMonCash").value.trim();
  const natCash = el("adminNatCash").value.trim();
 
- if (!monCash || !natCash) {
+ if (!natCash) {
   el("adminMessage").textContent =
-   "Entrez les deux numéros de paiement.";
+   "Entrez votre numéro NatCash.";
   return;
  }
 
@@ -725,7 +724,7 @@ el("savePaymentNumbers").onclick = async () => {
   await setDoc(
    doc(db, "settings", "paymentMethods"),
    {
-    monCash,
+    monCash: monCash || "",
     natCash,
     updatedAt:serverTimestamp()
    }
@@ -940,7 +939,6 @@ onAuthStateChanged(auth, async user => {
     !["seller","both"].includes(currentRole);
 
    // ADMINISTRATEUR PRINCIPAL GAMIX
-   // Vérification directe de l'UID Firebase
    isAdmin = user.uid === ADMIN_UID;
 
    el("admin-area").hidden = !isAdmin;
