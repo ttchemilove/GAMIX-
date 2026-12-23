@@ -19,7 +19,9 @@ import {
   onSnapshot,
   updateDoc,
   deleteDoc,
-  serverTimestamp
+  serverTimestamp,
+  query,
+  where
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 // ======================================
@@ -37,6 +39,10 @@ let isAdmin = false;
 
 let stopProducts = null;
 let stopRegistrations = null;
+let stopMyRegistration = null;
+
+const WHATSAPP_GROUP_LINK =
+ "https://chat.whatsapp.com/HDxJpIeNa082ulFRcn0VN6?s=sh&p=a&iam=2";
 
 function accountMessage(text) {
   el("accountMessage").textContent = text;
@@ -58,9 +64,7 @@ section.id = "gamix-account";
 section.innerHTML = `
 <style>
 #gamix-account,
-#gamix-shop {
- color:white;
-}
+#gamix-shop { color:white; }
 
 #gamix-account .account-box,
 #gamix-shop .shop-box {
@@ -87,9 +91,7 @@ section.innerHTML = `
  box-sizing:border-box;
 }
 
-#gamix-shop textarea {
- min-height:90px;
-}
+#gamix-shop textarea { min-height:90px; }
 
 #gamix-account button,
 #gamix-shop button {
@@ -102,9 +104,7 @@ section.innerHTML = `
  margin:5px 0;
 }
 
-#gamix-account button:disabled {
- opacity:.5;
-}
+#gamix-account button:disabled { opacity:.5; }
 
 #gamix-account .password-box {
  display:flex;
@@ -116,9 +116,7 @@ section.innerHTML = `
  min-width:0;
 }
 
-#gamix-account .eye {
- background:#263e5d;
-}
+#gamix-account .eye { background:#263e5d; }
 
 #gamix-account .status,
 #gamix-shop .status {
@@ -137,10 +135,7 @@ section.innerHTML = `
  color:white;
 }
 
-#gamix-shop .product-card h3 {
- color:#38bdf8;
-}
-
+#gamix-shop .product-card h3 { color:#38bdf8; }
 #gamix-shop .product-price {
  color:#38bdf8;
  font-weight:bold;
@@ -190,9 +185,7 @@ section.innerHTML = `
  margin:8px 0;
 }
 
-#gamix-account .admin-card button {
- margin-right:6px;
-}
+#gamix-account .admin-card button { margin-right:6px; }
 </style>
 
 <div class="account-box">
@@ -202,17 +195,12 @@ section.innerHTML = `
 <div id="auth-form">
 
 <h3>Créer un compte</h3>
-
 <input id="fullName" placeholder="Nom complet">
-
-<input id="email" type="email"
-placeholder="Adresse e-mail">
+<input id="email" type="email" placeholder="Adresse e-mail">
 
 <div class="password-box">
-<input id="password" type="password"
-placeholder="Créer un mot de passe">
-<button class="eye" id="showPassword"
-type="button">👁️</button>
+<input id="password" type="password" placeholder="Créer un mot de passe">
+<button class="eye" id="showPassword" type="button">👁️</button>
 </div>
 
 <select id="role">
@@ -221,36 +209,26 @@ type="button">👁️</button>
 <option value="both">Acheteur et vendeur</option>
 </select>
 
-<button id="register" type="button">
-S'inscrire
-</button>
+<button id="register" type="button">S'inscrire</button>
 
 <hr>
 
 <h3>Se connecter</h3>
-
-<input id="loginEmail" type="email"
-placeholder="Adresse e-mail">
+<input id="loginEmail" type="email" placeholder="Adresse e-mail">
 
 <div class="password-box">
-<input id="loginPassword" type="password"
-placeholder="Mot de passe">
-<button class="eye" id="showLoginPassword"
-type="button">👁️</button>
+<input id="loginPassword" type="password" placeholder="Mot de passe">
+<button class="eye" id="showLoginPassword" type="button">👁️</button>
 </div>
 
 <button id="login" type="button">Connexion</button>
-
-<button id="reset" type="button">
-Mot de passe oublié ?
-</button>
+<button id="reset" type="button">Mot de passe oublié ?</button>
 
 </div>
 
 <div id="user-panel" hidden>
 
 <h3 id="welcome"></h3>
-
 <p>Bienvenue dans votre espace GAMIX.</p>
 
 <div id="gamix-wallet">
@@ -260,9 +238,7 @@ Mot de passe oublié ?
 <div class="wallet-card">
 <p>Mon solde disponible</p>
 <h2>0 HTG</h2>
-<p class="wallet-status">
-Wallet en préparation.
-</p>
+<p class="wallet-status">Wallet en préparation.</p>
 </div>
 
 <div class="wallet-card">
@@ -273,28 +249,21 @@ Wallet en préparation.
 <div class="wallet-card">
 
 <h3>🏆 GAMIX DLS LEAGUE</h3>
-
-<p>Frais d'inscription :
-<strong>500 HTG</strong>
-</p>
+<p>Frais d'inscription : <strong>500 HTG</strong></p>
 
 <div id="leaguePaymentInfo"
 style="background:#142f4d;padding:14px;border-radius:10px;margin:12px 0">
 
 <h4>💳 Paiement par NatCash</h4>
-
 <p>Envoyez 500 HTG au numéro NatCash ci-dessous :</p>
 
 <p>
-<strong id="publicNatCash"
-style="font-size:20px;color:#38bdf8">
+<strong id="publicNatCash" style="font-size:20px;color:#38bdf8">
 Chargement du numéro...
 </strong>
 </p>
 
-<button id="copyNatCash" type="button">
-Copier le numéro
-</button>
+<button id="copyNatCash" type="button">Copier le numéro</button>
 
 <p>
 Après le transfert, choisissez « NatCash - Paiement effectué »
@@ -302,17 +271,11 @@ et indiquez le numéro utilisé ainsi que la référence de transaction.
 Si vous n'avez pas encore payé, choisissez
 « Paiement en attente - Pas encore payé ».
 </p>
-
 </div>
 
-<input id="teamName"
-placeholder="Nom de ton équipe">
-
-<input id="captainName"
-placeholder="Nom du capitaine">
-
-<input id="dlsId"
-placeholder="Identifiant DLS">
+<input id="teamName" placeholder="Nom de ton équipe">
+<input id="captainName" placeholder="Nom du capitaine">
+<input id="dlsId" placeholder="Identifiant DLS">
 
 <select id="paymentMethod">
 <option value="">Choisir le paiement</option>
@@ -320,8 +283,7 @@ placeholder="Identifiant DLS">
 <option value="pending">Paiement en attente - Pas encore payé</option>
 </select>
 
-<input id="payerPhone"
-type="tel"
+<input id="payerPhone" type="tel"
 placeholder="Numéro utilisé pour le transfert (si déjà payé)">
 
 <input id="transactionReference"
@@ -333,24 +295,33 @@ Envoyer mon inscription
 
 <p id="leagueMessage" class="wallet-status"></p>
 
+<div id="joinGroupArea" hidden
+style="background:#14532d;padding:14px;border-radius:10px;margin-top:12px;text-align:center">
+
+<h3>✅ Inscription acceptée !</h3>
+<p>Vous pouvez maintenant rejoindre le groupe WhatsApp officiel de DLS League.</p>
+
+<a id="joinWhatsAppGroup"
+href="https://chat.whatsapp.com/HDxJpIeNa082ulFRcn0VN6?s=sh&p=a&iam=2"
+target="_blank" rel="noopener noreferrer"
+style="display:inline-block;background:#16a34a;color:white;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:bold">
+REJOINDRE LE GROUPE
+</a>
+
+</div>
 </div>
 </div>
 
 <div id="admin-area" hidden>
-
 <hr>
-
 <h2>🛡️ GAMIX Administration</h2>
-
 <h3>Configuration des paiements</h3>
 
 <label>Numéro MonCash (facultatif)</label>
-<input id="adminMonCash"
-placeholder="Numéro MonCash">
+<input id="adminMonCash" placeholder="Numéro MonCash">
 
 <label>Numéro NatCash (obligatoire)</label>
-<input id="adminNatCash"
-placeholder="Numéro NatCash">
+<input id="adminNatCash" placeholder="Numéro NatCash">
 
 <button id="savePaymentNumbers" type="button">
 Enregistrer les numéros
@@ -359,23 +330,14 @@ Enregistrer les numéros
 <p id="adminMessage" class="status"></p>
 
 <hr>
-
 <h3>📋 Inscriptions DLS</h3>
-
-<div id="adminRegistrations">
-Chargement des inscriptions...
+<div id="adminRegistrations">Chargement des inscriptions...</div>
 </div>
 
-</div>
-
-<button id="logout" type="button">
-Déconnexion
-</button>
-
+<button id="logout" type="button">Déconnexion</button>
 </div>
 
 <p class="status" id="accountMessage"></p>
-
 </div>
 `;
 
@@ -428,9 +390,7 @@ el("register").onclick = async () => {
    auth, email, password
   );
 
-  await updateProfile(result.user, {
-   displayName:name
-  });
+  await updateProfile(result.user, { displayName:name });
 
   await setDoc(doc(db, "users", result.user.uid), {
    name,
@@ -504,26 +464,14 @@ const shop = document.createElement("section");
 shop.id = "gamix-shop";
 
 shop.innerHTML = `
-
-<h2 class="section-title">
-🛒 GAMIX - Publier un produit
-</h2>
+<h2 class="section-title">🛒 GAMIX - Publier un produit</h2>
 
 <div class="shop-box" id="seller-form" hidden>
-
 <h3>Ajouter un produit</h3>
 
-<input id="productName"
-placeholder="Nom du produit">
-
-<textarea id="productDescription"
-placeholder="Description du produit"></textarea>
-
-<input id="productPrice"
-type="number"
-min="0"
-step="0.01"
-placeholder="Prix du produit">
+<input id="productName" placeholder="Nom du produit">
+<textarea id="productDescription" placeholder="Description du produit"></textarea>
+<input id="productPrice" type="number" min="0" step="0.01" placeholder="Prix du produit">
 
 <select id="productCategory">
 <option value="">Choisir une catégorie</option>
@@ -534,18 +482,11 @@ placeholder="Prix du produit">
 <option value="other">Autres</option>
 </select>
 
-<button id="publishProduct" type="button">
-Publier le produit
-</button>
-
+<button id="publishProduct" type="button">Publier le produit</button>
 <p class="status" id="shopMessage"></p>
-
 </div>
 
-<h2 class="section-title">
-🎮 Produits disponibles
-</h2>
-
+<h2 class="section-title">🎮 Produits disponibles</h2>
 <div id="publishedProducts"></div>
 `;
 
@@ -562,8 +503,7 @@ if (boutique) {
 // ======================================
 
 el("publishProduct").onclick = async () => {
- if (!currentUser ||
-     !["seller","both"].includes(currentRole)) {
+ if (!currentUser || !["seller","both"].includes(currentRole)) {
   shopMessage("Vous devez avoir un compte vendeur.");
   return;
  }
@@ -609,9 +549,7 @@ function displayProducts() {
  const container = el("publishedProducts");
  container.replaceChildren();
 
- if (stopProducts) {
-  stopProducts();
- }
+ if (stopProducts) stopProducts();
 
  stopProducts = onSnapshot(
   collection(db, "products"),
@@ -619,8 +557,7 @@ function displayProducts() {
    container.replaceChildren();
 
    if (snapshot.empty) {
-    container.textContent =
-     "Aucun produit publié pour le moment.";
+    container.textContent = "Aucun produit publié pour le moment.";
     return;
    }
 
@@ -646,9 +583,7 @@ function displayProducts() {
 
     card.append(title, description, price, category);
 
-    if (currentUser &&
-        product.sellerId === currentUser.uid) {
-
+    if (currentUser && product.sellerId === currentUser.uid) {
      const edit = document.createElement("button");
      edit.textContent = "Modifier";
 
@@ -659,8 +594,7 @@ function displayProducts() {
       const newDescription = prompt(
        "Nouvelle description :", product.description
       );
-      if (newDescription === null ||
-          !newDescription.trim()) return;
+      if (newDescription === null || !newDescription.trim()) return;
 
       const newPrice = prompt("Nouveau prix :", product.price);
       if (newPrice === null || newPrice.trim() === "") return;
@@ -734,8 +668,7 @@ async function loadPaymentNumbers() {
 
 el("savePaymentNumbers").onclick = async () => {
  if (!isAdmin) {
-  el("adminMessage").textContent =
-   "Accès administrateur refusé.";
+  el("adminMessage").textContent = "Accès administrateur refusé.";
   return;
  }
 
@@ -743,29 +676,23 @@ el("savePaymentNumbers").onclick = async () => {
  const natCash = el("adminNatCash").value.trim();
 
  if (!natCash) {
-  el("adminMessage").textContent =
-   "Entrez votre numéro NatCash.";
+  el("adminMessage").textContent = "Entrez votre numéro NatCash.";
   return;
  }
 
  try {
-  await setDoc(
-   doc(db, "settings", "paymentMethods"),
-   {
-    monCash: monCash || "",
-    natCash,
-    updatedAt:serverTimestamp()
-   }
-  );
+  await setDoc(doc(db, "settings", "paymentMethods"), {
+   monCash: monCash || "",
+   natCash,
+   updatedAt:serverTimestamp()
+  });
 
   el("adminMessage").textContent =
    "Numéros enregistrés avec succès.";
 
   await loadPublicPaymentNumber();
-
  } catch(error) {
-  el("adminMessage").textContent =
-   "Erreur : " + error.message;
+  el("adminMessage").textContent = "Erreur : " + error.message;
  }
 };
 
@@ -782,9 +709,7 @@ async function loadPublicPaymentNumber() {
  let number = "";
 
  try {
-  const snapshot = await getDoc(
-   doc(db, "settings", "paymentMethods")
-  );
+  const snapshot = await getDoc(doc(db, "settings", "paymentMethods"));
 
   if (snapshot.exists()) {
    number = (snapshot.data().natCash || "").trim();
@@ -808,7 +733,6 @@ async function loadPublicPaymentNumber() {
     }
    };
   }
-
  } catch(error) {
   display.textContent =
    "Impossible de charger le numéro NatCash. Contactez l'administration.";
@@ -821,8 +745,7 @@ async function loadPublicPaymentNumber() {
 
 el("registerLeague").onclick = async () => {
  if (!currentUser) {
-  el("leagueMessage").textContent =
-   "Connectez-vous d'abord.";
+  el("leagueMessage").textContent = "Connectez-vous d'abord.";
   return;
  }
 
@@ -831,18 +754,15 @@ el("registerLeague").onclick = async () => {
  const dlsId = el("dlsId").value.trim();
  const paymentMethod = el("paymentMethod").value;
  const payerPhone = el("payerPhone").value.trim();
- const transactionReference =
-  el("transactionReference").value.trim();
+ const transactionReference = el("transactionReference").value.trim();
 
- if (!teamName || !captainName || !dlsId ||
-     !paymentMethod) {
+ if (!teamName || !captainName || !dlsId || !paymentMethod) {
   el("leagueMessage").textContent =
    "Veuillez remplir le nom de l'équipe, le capitaine, le DLS ID et le mode de paiement.";
   return;
  }
 
- if (paymentMethod === "NatCash" &&
-     (!payerPhone || !transactionReference)) {
+ if (paymentMethod === "NatCash" && (!payerPhone || !transactionReference)) {
   el("leagueMessage").textContent =
    "Si vous avez déjà payé par NatCash, entrez le numéro utilisé et la référence de la transaction. Sinon, choisissez Paiement en attente.";
   return;
@@ -856,9 +776,7 @@ el("registerLeague").onclick = async () => {
    paymentMethod,
    payerPhone: payerPhone || "",
    transactionReference: transactionReference || "",
-   paymentStatus: paymentMethod === "NatCash"
-    ? "declared"
-    : "awaiting_payment",
+   paymentStatus: paymentMethod === "NatCash" ? "declared" : "awaiting_payment",
    amount:REGISTRATION_FEE,
    userId:currentUser.uid,
    email:currentUser.email,
@@ -877,12 +795,45 @@ el("registerLeague").onclick = async () => {
    paymentMethod === "NatCash"
     ? "Inscription envoyée ! Le paiement sera vérifié par l'administration."
     : "Inscription envoyée ! Votre paiement est en attente. Vous devrez payer 500 HTG par NatCash avant validation.";
-
  } catch(error) {
-  el("leagueMessage").textContent =
-   "Erreur : " + error.message;
+  el("leagueMessage").textContent = "Erreur : " + error.message;
  }
 };
+
+// ======================================
+// SHOW WHATSAPP BUTTON AFTER ADMIN APPROVAL
+// ======================================
+
+function watchMyLeagueRegistration(user) {
+ const joinArea = el("joinGroupArea");
+ if (!joinArea) return;
+
+ joinArea.hidden = true;
+
+ if (stopMyRegistration) {
+  stopMyRegistration();
+  stopMyRegistration = null;
+ }
+
+ const myRegistrations = query(
+  collection(db, "leagueRegistrations"),
+  where("userId", "==", user.uid)
+ );
+
+ stopMyRegistration = onSnapshot(
+  myRegistrations,
+  snapshot => {
+   const approved = snapshot.docs.some(
+    registration => registration.data().status === "approved"
+   );
+   joinArea.hidden = !approved;
+  },
+  error => {
+   joinArea.hidden = true;
+   console.error("Erreur de suivi de l'inscription :", error);
+  }
+ );
+}
 
 // ======================================
 // ADMIN: DISPLAY REGISTRATIONS
@@ -890,12 +841,9 @@ el("registerLeague").onclick = async () => {
 
 function displayAdminRegistrations() {
  const container = el("adminRegistrations");
-
  if (!isAdmin) return;
 
- if (stopRegistrations) {
-  stopRegistrations();
- }
+ if (stopRegistrations) stopRegistrations();
 
  stopRegistrations = onSnapshot(
   collection(db, "leagueRegistrations"),
@@ -903,8 +851,7 @@ function displayAdminRegistrations() {
    container.replaceChildren();
 
    if (snapshot.empty) {
-    container.textContent =
-     "Aucune inscription pour le moment.";
+    container.textContent = "Aucune inscription pour le moment.";
     return;
    }
 
@@ -943,19 +890,14 @@ function displayAdminRegistrations() {
      approve.textContent = "Accepter";
 
      approve.onclick = async () => {
-      if (!confirm(
-       "As-tu vérifié que les 500 HTG ont bien été reçus ?"
-      )) return;
+      if (!confirm("As-tu vérifié que les 500 HTG ont bien été reçus ?")) return;
 
       try {
-       await updateDoc(
-        doc(db, "leagueRegistrations", id),
-        {
-         status:"approved",
-         paymentStatus:"paid",
-         reviewedAt:serverTimestamp()
-        }
-       );
+       await updateDoc(doc(db, "leagueRegistrations", id), {
+        status:"approved",
+        paymentStatus:"paid",
+        reviewedAt:serverTimestamp()
+       });
       } catch(error) {
        alert("Erreur : " + error.message);
       }
@@ -968,13 +910,10 @@ function displayAdminRegistrations() {
       if (!confirm("Refuser cette inscription ?")) return;
 
       try {
-       await updateDoc(
-        doc(db, "leagueRegistrations", id),
-        {
-         status:"rejected",
-         reviewedAt:serverTimestamp()
-        }
-       );
+       await updateDoc(doc(db, "leagueRegistrations", id), {
+        status:"rejected",
+        reviewedAt:serverTimestamp()
+       });
       } catch(error) {
        alert("Erreur : " + error.message);
       }
@@ -987,8 +926,7 @@ function displayAdminRegistrations() {
    });
   },
   error => {
-   container.textContent =
-    "Erreur : " + error.message;
+   container.textContent = "Erreur : " + error.message;
   }
  );
 }
@@ -998,7 +936,6 @@ function displayAdminRegistrations() {
 // ======================================
 
 onAuthStateChanged(auth, async user => {
-
  currentUser = user;
  currentRole = null;
  isAdmin = false;
@@ -1013,22 +950,23 @@ onAuthStateChanged(auth, async user => {
   stopRegistrations = null;
  }
 
- if (user) {
+ if (stopMyRegistration) {
+  stopMyRegistration();
+  stopMyRegistration = null;
+ }
 
+ if (user) {
   el("auth-form").hidden = true;
   el("user-panel").hidden = false;
 
   el("welcome").textContent =
    "Bienvenue " + (user.displayName || user.email);
 
-  // Charger le numéro NatCash pour le participant
   await loadPublicPaymentNumber();
+  watchMyLeagueRegistration(user);
 
   try {
-
-   const profile = await getDoc(
-    doc(db, "users", user.uid)
-   );
+   const profile = await getDoc(doc(db, "users", user.uid));
 
    if (profile.exists()) {
     currentRole = profile.data().role;
@@ -1037,35 +975,23 @@ onAuthStateChanged(auth, async user => {
    el("seller-form").hidden =
     !["seller","both"].includes(currentRole);
 
-   // ADMINISTRATEUR PRINCIPAL GAMIX
    isAdmin = user.uid === ADMIN_UID;
-
    el("admin-area").hidden = !isAdmin;
 
    if (isAdmin) {
     await loadPaymentNumbers();
     displayAdminRegistrations();
    }
-
   } catch(error) {
-
    el("seller-form").hidden = true;
-
-   accountMessage(
-    "Erreur de chargement : " + error.message
-   );
-
+   accountMessage("Erreur de chargement : " + error.message);
   }
-
  } else {
-
   el("auth-form").hidden = false;
   el("user-panel").hidden = true;
   el("admin-area").hidden = true;
   el("seller-form").hidden = true;
-
  }
 
  displayProducts();
-
 });
