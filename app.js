@@ -278,6 +278,33 @@ Wallet en préparation.
 <strong>500 HTG</strong>
 </p>
 
+<div id="leaguePaymentInfo"
+style="background:#142f4d;padding:14px;border-radius:10px;margin:12px 0">
+
+<h4>💳 Paiement par NatCash</h4>
+
+<p>Envoyez 500 HTG au numéro NatCash ci-dessous :</p>
+
+<p>
+<strong id="publicNatCash"
+style="font-size:20px;color:#38bdf8">
+Chargement du numéro...
+</strong>
+</p>
+
+<button id="copyNatCash" type="button">
+Copier le numéro
+</button>
+
+<p>
+Après le transfert, choisissez « NatCash - Paiement effectué »
+et indiquez le numéro utilisé ainsi que la référence de transaction.
+Si vous n'avez pas encore payé, choisissez
+« Paiement en attente - Pas encore payé ».
+</p>
+
+</div>
+
 <input id="teamName"
 placeholder="Nom de ton équipe">
 
@@ -733,11 +760,60 @@ el("savePaymentNumbers").onclick = async () => {
 
   el("adminMessage").textContent =
    "Numéros enregistrés avec succès.";
+
+  await loadPublicPaymentNumber();
+
  } catch(error) {
   el("adminMessage").textContent =
    "Erreur : " + error.message;
  }
 };
+
+// ======================================
+// LOAD NATCASH NUMBER FOR PARTICIPANTS
+// ======================================
+
+async function loadPublicPaymentNumber() {
+ const display = el("publicNatCash");
+ const copyButton = el("copyNatCash");
+
+ if (!display) return;
+
+ let number = "";
+
+ try {
+  const snapshot = await getDoc(
+   doc(db, "settings", "paymentMethods")
+  );
+
+  if (snapshot.exists()) {
+   number = (snapshot.data().natCash || "").trim();
+  }
+
+  display.textContent = number ||
+   "Numéro NatCash indisponible. Contactez l'administration.";
+
+  if (copyButton) {
+   copyButton.onclick = async () => {
+    if (!number) {
+     alert("Le numéro NatCash n'est pas disponible.");
+     return;
+    }
+
+    try {
+     await navigator.clipboard.writeText(number);
+     alert("Numéro NatCash copié.");
+    } catch(error) {
+     alert("Copiez le numéro manuellement : " + number);
+    }
+   };
+  }
+
+ } catch(error) {
+  display.textContent =
+   "Impossible de charger le numéro NatCash. Contactez l'administration.";
+ }
+}
 
 // ======================================
 // DLS LEAGUE REGISTRATION
@@ -801,6 +877,7 @@ el("registerLeague").onclick = async () => {
    paymentMethod === "NatCash"
     ? "Inscription envoyée ! Le paiement sera vérifié par l'administration."
     : "Inscription envoyée ! Votre paiement est en attente. Vous devrez payer 500 HTG par NatCash avant validation.";
+
  } catch(error) {
   el("leagueMessage").textContent =
    "Erreur : " + error.message;
@@ -943,6 +1020,9 @@ onAuthStateChanged(auth, async user => {
 
   el("welcome").textContent =
    "Bienvenue " + (user.displayName || user.email);
+
+  // Charger le numéro NatCash pour le participant
+  await loadPublicPaymentNumber();
 
   try {
 
