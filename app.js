@@ -289,15 +289,16 @@ placeholder="Identifiant DLS">
 
 <select id="paymentMethod">
 <option value="">Choisir le paiement</option>
-<option value="NatCash">NatCash</option>
+<option value="NatCash">NatCash - Paiement effectué</option>
+<option value="pending">Paiement en attente - Pas encore payé</option>
 </select>
 
 <input id="payerPhone"
 type="tel"
-placeholder="Numéro utilisé pour le transfert">
+placeholder="Numéro utilisé pour le transfert (si déjà payé)">
 
 <input id="transactionReference"
-placeholder="Référence de la transaction">
+placeholder="Référence de la transaction (si déjà payé)">
 
 <button id="registerLeague" type="button">
 Envoyer mon inscription
@@ -758,10 +759,16 @@ el("registerLeague").onclick = async () => {
   el("transactionReference").value.trim();
 
  if (!teamName || !captainName || !dlsId ||
-     !paymentMethod || !payerPhone ||
-     !transactionReference) {
+     !paymentMethod) {
   el("leagueMessage").textContent =
-   "Veuillez remplir tous les champs.";
+   "Veuillez remplir le nom de l'équipe, le capitaine, le DLS ID et le mode de paiement.";
+  return;
+ }
+
+ if (paymentMethod === "NatCash" &&
+     (!payerPhone || !transactionReference)) {
+  el("leagueMessage").textContent =
+   "Si vous avez déjà payé par NatCash, entrez le numéro utilisé et la référence de la transaction. Sinon, choisissez Paiement en attente.";
   return;
  }
 
@@ -771,8 +778,11 @@ el("registerLeague").onclick = async () => {
    captainName,
    dlsId,
    paymentMethod,
-   payerPhone,
-   transactionReference,
+   payerPhone: payerPhone || "",
+   transactionReference: transactionReference || "",
+   paymentStatus: paymentMethod === "NatCash"
+    ? "declared"
+    : "awaiting_payment",
    amount:REGISTRATION_FEE,
    userId:currentUser.uid,
    email:currentUser.email,
@@ -788,7 +798,9 @@ el("registerLeague").onclick = async () => {
   el("transactionReference").value = "";
 
   el("leagueMessage").textContent =
-   "Inscription envoyée ! En attente de vérification du paiement.";
+   paymentMethod === "NatCash"
+    ? "Inscription envoyée ! Le paiement sera vérifié par l'administration."
+    : "Inscription envoyée ! Votre paiement est en attente. Vous devrez payer 500 HTG par NatCash avant validation.";
  } catch(error) {
   el("leagueMessage").textContent =
    "Erreur : " + error.message;
@@ -835,7 +847,13 @@ function displayAdminRegistrations() {
      "\nDLS ID : " + (data.dlsId || "") +
      "\nPaiement : " + (data.paymentMethod || "") +
      "\nTéléphone : " + (data.payerPhone || "") +
-     "\nRéférence : " + (data.transactionReference || "") +
+     "\nRéférence : " + (data.transactionReference || "Non fournie") +
+     "\nÉtat du paiement : " +
+      (data.paymentStatus === "awaiting_payment"
+       ? "En attente de paiement"
+       : data.paymentStatus === "paid"
+        ? "Payé"
+        : "Paiement déclaré - à vérifier") +
      "\nMontant : " + (data.amount || 0) + " HTG" +
      "\nStatut : " + (data.status || "pending") +
      "\nE-mail : " + (data.email || "");
@@ -857,6 +875,7 @@ function displayAdminRegistrations() {
         doc(db, "leagueRegistrations", id),
         {
          status:"approved",
+         paymentStatus:"paid",
          reviewedAt:serverTimestamp()
         }
        );
