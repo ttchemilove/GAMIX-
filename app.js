@@ -1075,3 +1075,313 @@ onAuthStateChanged(auth, async user => {
  displayProducts();
  displayApprovedTeams();
 });
+// ======================================
+// GAMIX - SYSTEME DE COMMANDES
+// ======================================
+
+const orderSection = document.createElement("div");
+orderSection.id = "gamix-orders";
+
+orderSection.innerHTML = `
+<style>
+#gamix-orders .order-box,
+#gamix-orders .order-card {
+ background:#142f4d;
+ border:1px solid #263e5d;
+ border-radius:12px;
+ padding:16px;
+ margin:12px auto;
+ max-width:600px;
+ color:white;
+}
+#gamix-orders input,
+#gamix-orders select,
+#gamix-orders textarea {
+ width:100%;
+ padding:12px;
+ margin:7px 0;
+ box-sizing:border-box;
+ border-radius:7px;
+ border:1px solid #456;
+ background:white;
+ color:#111;
+}
+#gamix-orders button {
+ padding:11px 15px;
+ margin:5px;
+ border:0;
+ border-radius:7px;
+ background:#0284c7;
+ color:white;
+ cursor:pointer;
+}
+#gamix-orders .order-status {
+ color:#38bdf8;
+ font-weight:bold;
+}
+</style>
+
+<div class="order-box">
+<h2>🛍️ Commander sur GAMIX</h2>
+<p>Choisissez le service que vous souhaitez commander.</p>
+
+<select id="gamixOrderService">
+<option value="">Choisir un service</option>
+<option value="DLS">DLS - Coins / Gems</option>
+<option value="Free Fire">Free Fire - Diamants</option>
+<option value="FC Mobile">FC Mobile</option>
+<option value="eFootball">eFootball</option>
+<option value="Recharge Digicel">Recharge Digicel</option>
+<option value="Recharge Natcom">Recharge Natcom</option>
+<option value="Création de logo ou affiche">Création de logo ou affiche</option>
+<option value="Netflix">Abonnement Netflix</option>
+</select>
+
+<input id="gamixOrderPackage"
+placeholder="Pakè ou sèvis ou vle a">
+
+<textarea id="gamixOrderDetails"
+placeholder="Detay kòmand lan (ID jwèt, nimewo telefòn, detay logo, elatriye)"></textarea>
+
+<input id="gamixOrderReference"
+placeholder="Référence de votre transfert NatCash">
+
+<button id="gamixSendOrder" type="button">
+Envoyer ma commande
+</button>
+
+<p id="gamixOrderMessage" class="order-status"></p>
+</div>
+
+<div class="order-box">
+<h3>📦 Mes commandes</h3>
+<div id="gamixMyOrders">Connectez-vous pour voir vos commandes.</div>
+</div>
+`;
+
+el("user-panel").appendChild(orderSection);
+
+// ADMIN COMMANDES
+const adminOrdersArea = document.createElement("div");
+adminOrdersArea.innerHTML = `
+<hr>
+<h3>📦 Gestion des commandes GAMIX</h3>
+<div id="gamixAdminOrders">Chargement...</div>
+`;
+
+el("admin-area").appendChild(adminOrdersArea);
+
+// ENVOYER UNE COMMANDE
+el("gamixSendOrder").onclick = async () => {
+ if (!currentUser) {
+  el("gamixOrderMessage").textContent =
+   "Connectez-vous d'abord.";
+  return;
+ }
+
+ const service = el("gamixOrderService").value;
+ const packageDetails = el("gamixOrderPackage").value.trim();
+ const details = el("gamixOrderDetails").value.trim();
+ const reference = el("gamixOrderReference").value.trim();
+
+ if (!service || !packageDetails || !details || !reference) {
+  el("gamixOrderMessage").textContent =
+   "Veuillez remplir tous les champs.";
+  return;
+ }
+
+ const button = el("gamixSendOrder");
+ button.disabled = true;
+
+ try {
+  await addDoc(collection(db, "orders"), {
+   userId: currentUser.uid,
+   email: currentUser.email || "",
+   service,
+   packageDetails,
+   details,
+   transactionReference: reference,
+   status: "pending",
+   createdAt: serverTimestamp()
+  });
+
+  el("gamixOrderService").value = "";
+  el("gamixOrderPackage").value = "";
+  el("gamixOrderDetails").value = "";
+  el("gamixOrderReference").value = "";
+
+  el("gamixOrderMessage").textContent =
+   "Commande envoyée ! En attente de vérification.";
+
+ } catch(error) {
+  el("gamixOrderMessage").textContent =
+   "Erreur : " + error.message;
+ } finally {
+  button.disabled = false;
+ }
+};
+
+// COMMANDES DU CLIENT
+let stopMyOrders = null;
+
+function loadMyOrders(user) {
+ const container = el("gamixMyOrders");
+
+ if (stopMyOrders) stopMyOrders();
+
+ const myQuery = query(
+  collection(db, "orders"),
+  where("userId", "==", user.uid)
+ );
+
+ stopMyOrders = onSnapshot(myQuery, snapshot => {
+  container.replaceChildren();
+
+  if (snapshot.empty) {
+   container.textContent = "Aucune commande pour le moment.";
+   return;
+  }
+
+  snapshot.forEach(orderDoc => {
+   const data = orderDoc.data();
+
+   const card = document.createElement("div");
+   card.className = "order-card";
+
+   const service = document.createElement("h4");
+   service.textContent = data.service;
+
+   const details = document.createElement("p");
+   details.textContent =
+    "Pakè : " + data.packageDetails +
+    "\nDétails : " + data.details;
+
+   details.style.whiteSpace = "pre-line";
+
+   const status = document.createElement("p");
+   status.className = "order-status";
+
+   status.textContent =
+    data.status === "approved"
+     ? "Commande acceptée"
+     : data.status === "rejected"
+      ? "Commande refusée"
+      : "En attente de vérification";
+
+   card.append(service, details, status);
+   container.appendChild(card);
+  });
+ }, error => {
+  container.textContent = "Erreur : " + error.message;
+ });
+}
+
+// COMMANDES CÔTÉ ADMIN
+let stopAdminOrders = null;
+
+function loadAdminOrders() {
+ const container = el("gamixAdminOrders");
+
+ if (!isAdmin) return;
+
+ if (stopAdminOrders) stopAdminOrders();
+
+ stopAdminOrders = onSnapshot(
+  collection(db, "orders"),
+  snapshot => {
+   container.replaceChildren();
+
+   if (snapshot.empty) {
+    container.textContent = "Aucune commande reçue.";
+    return;
+   }
+
+   snapshot.forEach(orderDoc => {
+    const data = orderDoc.data();
+    const id = orderDoc.id;
+
+    const card = document.createElement("div");
+    card.className = "order-card";
+
+    const title = document.createElement("h4");
+    title.textContent = data.service || "Commande";
+
+    const details = document.createElement("p");
+    details.style.whiteSpace = "pre-line";
+    details.textContent =
+     "Client : " + (data.email || "") +
+     "\nPakè : " + (data.packageDetails || "") +
+     "\nDétails : " + (data.details || "") +
+     "\nRéférence NatCash : " +
+     (data.transactionReference || "") +
+     "\nStatut : " + (data.status || "pending");
+
+    card.append(title, details);
+
+    if (data.status === "pending") {
+     const approve = document.createElement("button");
+     approve.textContent = "Accepter";
+
+     approve.onclick = async () => {
+      if (!confirm("As-tu vérifié le paiement et la commande ?")) return;
+
+      try {
+       await updateDoc(doc(db, "orders", id), {
+        status: "approved",
+        reviewedAt: serverTimestamp()
+       });
+      } catch(error) {
+       alert("Erreur : " + error.message);
+      }
+     };
+
+     const reject = document.createElement("button");
+     reject.textContent = "Refuser";
+
+     reject.onclick = async () => {
+      if (!confirm("Refuser cette commande ?")) return;
+
+      try {
+       await updateDoc(doc(db, "orders", id), {
+        status: "rejected",
+        reviewedAt: serverTimestamp()
+       });
+      } catch(error) {
+       alert("Erreur : " + error.message);
+      }
+     };
+
+     card.append(approve, reject);
+    }
+
+    container.appendChild(card);
+   });
+  },
+  error => {
+   container.textContent = "Erreur : " + error.message;
+  }
+ );
+}
+
+// SUIVI DE CONNEXION POUR LES COMMANDES
+onAuthStateChanged(auth, user => {
+ if (user) {
+  loadMyOrders(user);
+  if (user.uid === ADMIN_UID) {
+   loadAdminOrders();
+  }
+ } else {
+  if (stopMyOrders) {
+   stopMyOrders();
+   stopMyOrders = null;
+  }
+
+  if (stopAdminOrders) {
+   stopAdminOrders();
+   stopAdminOrders = null;
+  }
+
+  el("gamixMyOrders").textContent =
+   "Connectez-vous pour voir vos commandes.";
+ }
+});
