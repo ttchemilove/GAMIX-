@@ -28,7 +28,7 @@ import {
 // GAMIX CONFIGURATION
 // ======================================
 
-const ADMIN_UID = "ZVRrZbwYkVZuRlmdbQie2";
+const ADMIN_UID = "ZVRrZbwYkVZuRlmdbQie2iCktZQ2";
 const REGISTRATION_FEE = 500;
 
 const el = id => document.getElementById(id);
