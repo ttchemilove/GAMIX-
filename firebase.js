@@ -5,6 +5,8 @@ import { getAuth } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth
 
 import { getFirestore } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
+import { getStorage } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-storage.js";
+
 const firebaseConfig = {
   apiKey: "AIzaSyCvj915qs9Gbwv612kqB-qhztEnW6ygNMs",
   authDomain: "gamix-e88dd.firebaseapp.com",
@@ -18,3 +20,4 @@ const app = initializeApp(firebaseConfig);
 
 export const auth = getAuth(app);
 export const db = getFirestore(app);
+export const storage = getStorage(app);
