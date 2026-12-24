@@ -1,3 +1,4 @@
+
 import { auth, db } from "./firebase.js";
 
 import {
@@ -27,7 +28,7 @@ import {
 // GAMIX CONFIGURATION
 // ======================================
 
-const ADMIN_UID = "ZVRrZbwYkVZuRlmdbQie2iCktZQ2";
+const ADMIN_UID = "ZVRrZbwYkVZuRlmdbQie2";
 const REGISTRATION_FEE = 500;
 
 const el = id => document.getElementById(id);
@@ -42,6 +43,7 @@ let stopMyRegistration = null;
 let stopApprovedTeams = null;
 let stopMyOrders = null;
 let stopAdminOrders = null;
+let stopDlsPackages = null;
 
 const WHATSAPP_GROUP_LINK =
  "https://chat.whatsapp.com/HDxJpIeNa082ulFRcn0VN6?s=sh&p=a&iam=2";
@@ -66,56 +68,100 @@ section.id = "gamix-account";
 
 section.innerHTML = `
 <style>
-#gamix-account,#gamix-shop,#gamix-orders{color:white}
+#gamix-account,#gamix-shop,#gamix-orders,
+#gamix-dls-store{color:white}
+
 #gamix-account .account-box,#gamix-shop .shop-box,
 #gamix-orders .order-box,#gamix-orders .order-card{
  background:#14243a;padding:16px;border-radius:14px;
  max-width:600px;margin:15px auto;color:white;
  border:1px solid #263e5d
 }
+
 #gamix-account input,#gamix-account select,
 #gamix-shop input,#gamix-shop textarea,
 #gamix-shop select,#gamix-orders input,
-#gamix-orders select,#gamix-orders textarea{
+#gamix-orders select,#gamix-orders textarea,
+#gamix-dls-store input,#gamix-dls-store select,
+#gamix-dls-store textarea{
  width:100%;padding:12px;margin:7px 0;
  border-radius:7px;border:1px solid #456;
  background:white;color:#111;box-sizing:border-box
 }
-#gamix-shop textarea,#gamix-orders textarea{min-height:90px}
+
+#gamix-shop textarea,#gamix-orders textarea,
+#gamix-dls-store textarea{min-height:90px}
+
 #gamix-account button,#gamix-shop button,
-#gamix-orders button{
+#gamix-orders button,#gamix-dls-store button{
  padding:11px 14px;border:0;border-radius:7px;
  background:#0284c7;color:white;cursor:pointer;margin:5px 0
 }
-#gamix-account button:disabled,#gamix-orders button:disabled{opacity:.5}
+
+#gamix-account button:disabled,#gamix-orders button:disabled{
+ opacity:.5
+}
+
 #gamix-account .password-box{display:flex;gap:5px}
 #gamix-account .password-box input{flex:1;min-width:0}
 #gamix-account .eye{background:#263e5d}
+
 #gamix-account .status,#gamix-shop .status,
 #gamix-orders .order-status{color:#38bdf8;overflow-wrap:anywhere}
+
 #gamix-shop .product-card,#gamix-account .admin-card,
 #gamix-orders .order-card{
  background:#142f4d;border:1px solid #263e5d;
  border-radius:12px;padding:15px;margin:12px auto;
  color:white
 }
+
 #gamix-shop .product-price{color:#38bdf8;font-weight:bold}
+
 #gamix-wallet{
  background:#0b1b30;border:1px solid #263e5d;
  border-radius:14px;padding:18px;margin:20px auto;
  max-width:600px;color:white
 }
+
 #gamix-wallet .wallet-card{
  background:#142f4d;padding:15px;border-radius:12px;
  text-align:center;margin:10px 0
 }
+
 #gamix-wallet .wallet-card h2{color:#38bdf8;font-size:32px}
 #gamix-wallet .wallet-status{color:#facc15;font-size:13px}
 #gamix-wallet input{width:100%;padding:12px;margin:8px 0}
 #gamix-account .admin-card button{margin-right:6px}
+
 #gamix-orders .contact-box{
  background:#0b1b30;padding:12px;border-radius:10px;
  margin-top:12px
+}
+
+/* DLS STORE */
+#gamix-dls-store .dls-card{
+ background:#142f4d;border:1px solid #263e5d;
+ border-radius:13px;padding:14px;margin:12px 0;
+ color:white
+}
+
+#gamix-dls-store .dls-card img{
+ width:100%;max-height:240px;object-fit:cover;
+ border-radius:10px
+}
+
+#gamix-dls-store .dls-price{
+ color:#38bdf8;font-size:20px;font-weight:bold
+}
+
+#gamix-dls-store .dls-admin-form{
+ background:#0b1b30;padding:15px;border-radius:12px;
+ margin:15px 0
+}
+
+#gamix-dls-store .dls-small{
+ color:#94a3b8;font-size:13px
 }
 </style>
 
@@ -221,6 +267,7 @@ REJOINDRE LE GROUPE
 <div id="admin-area" hidden>
 <hr>
 <h2>🛡️ GAMIX Administration</h2>
+
 <h3>Configuration des paiements</h3>
 <label>Numéro MonCash (facultatif)</label>
 <input id="adminMonCash" placeholder="Numéro MonCash">
@@ -228,9 +275,15 @@ REJOINDRE LE GROUPE
 <input id="adminNatCash" placeholder="Numéro NatCash">
 <button id="savePaymentNumbers" type="button">Enregistrer les numéros</button>
 <p id="adminMessage" class="status"></p>
+
 <hr>
 <h3>📋 Inscriptions DLS</h3>
 <div id="adminRegistrations">Chargement...</div>
+
+<!-- ADMIN DLS STORE -->
+<hr>
+<div id="dls-admin-area"></div>
+
 </div>
 
 <button id="logout" type="button">Déconnexion</button>
@@ -816,7 +869,9 @@ orderSection.innerHTML = `
 
 <select id="gamixOrderService">
 <option value="">Choisir un service</option>
-<option value="DLS">DLS - Coins / Gems</option>
+<option value="DLS Coins">DLS - Coins</option>
+<option value="DLS Diamonds">DLS - Diamonds</option>
+<option value="DLS Season Pass">DLS - Season Pass</option>
 <option value="Free Fire">Free Fire - Diamants</option>
 <option value="FC Mobile">FC Mobile</option>
 <option value="eFootball">eFootball</option>
@@ -851,6 +906,470 @@ placeholder="Référence de votre transfert NatCash">
 `;
 
 el("user-panel").appendChild(orderSection);
+
+// ======================================
+// DLS STORE - CUSTOMER AND ADMIN
+// ======================================
+
+const dlsStore = document.createElement("section");
+dlsStore.id = "gamix-dls-store";
+
+dlsStore.innerHTML = `
+<div class="dls-card">
+<h2>🎮 GAMIX DLS STORE</h2>
+<p>DLS Coins • DLS Diamonds • DLS Season Pass</p>
+<div id="dlsCustomerPackages">Chargement des pakè yo...</div>
+</div>
+
+<div class="dls-card" id="dlsPackageDetails" hidden>
+<h3 id="dlsDetailName"></h3>
+<img id="dlsDetailImage" alt="Photo du pakè" hidden>
+<p id="dlsDetailDescription"></p>
+<p id="dlsDetailAmount"></p>
+<p class="dls-price" id="dlsDetailPrice"></p>
+
+<label>Quantité de pakè</label>
+<input id="dlsBuyQuantity" type="number" min="1" step="1" value="1">
+
+<p class="dls-price" id="dlsBuyTotal"></p>
+<button id="dlsChoosePackage" type="button">Choisir ce pakè</button>
+<p id="dlsChooseMessage"></p>
+</div>
+`;
+
+orderSection.prepend(dlsStore);
+
+// ======================================
+// DLS STORE - ADMIN INTERFACE
+// ======================================
+
+el("dls-admin-area").innerHTML = `
+<h3>🛡️ Gestion des pakè DLS</h3>
+
+<div class="dls-admin-form">
+<h4>➕ Ajouter un pakè</h4>
+
+<label>Catégorie</label>
+<select id="dlsAdminType">
+<option value="DLS Coins">DLS Coins</option>
+<option value="DLS Diamonds">DLS Diamonds</option>
+<option value="DLS Season Pass">DLS Season Pass</option>
+</select>
+
+<label>Nom du pakè</label>
+<input id="dlsAdminName" placeholder="Exemple : 1000 Coins">
+
+<label>Quantité</label>
+<input id="dlsAdminAmount" placeholder="Exemple : 1000 Coins">
+
+<label>Prix en HTG</label>
+<input id="dlsAdminPrice" type="number" min="1" step="1"
+placeholder="Entrez le prix">
+
+<label>Lien de la photo</label>
+<input id="dlsAdminImage" type="url"
+placeholder="https://...">
+
+<label>Description et détails</label>
+<textarea id="dlsAdminDescription"
+placeholder="Détails du produit..."></textarea>
+
+<button id="dlsAdminSave" type="button">Enregistrer le pakè</button>
+<p id="dlsAdminMessage" class="status"></p>
+</div>
+
+<h4>📦 Pakè enregistrés</h4>
+<div id="dlsAdminPackageList">Chargement...</div>
+`;
+
+// ======================================
+// DLS STORE - VARIABLES
+// ======================================
+
+let dlsPackages = [];
+let selectedDlsPackage = null;
+
+function formatHTG(amount) {
+ return Number(amount || 0).toLocaleString("fr-FR") + " HTG";
+}
+
+// ======================================
+// DLS STORE - TOTAL CALCULATION
+// ======================================
+
+function calculateDlsTotal() {
+ if (!selectedDlsPackage) return;
+
+ let quantity = Math.floor(Number(el("dlsBuyQuantity").value));
+
+ if (!Number.isFinite(quantity) || quantity < 1) quantity = 1;
+
+ el("dlsBuyQuantity").value = quantity;
+
+ const total = selectedDlsPackage.price * quantity;
+
+ el("dlsBuyTotal").textContent =
+  "Total à payer : " + formatHTG(total);
+}
+
+el("dlsBuyQuantity").oninput = calculateDlsTotal;
+
+// ======================================
+// DLS STORE - OPEN PACKAGE DETAILS
+// ======================================
+
+function openDlsPackage(item) {
+ selectedDlsPackage = item;
+
+ el("dlsPackageDetails").hidden = false;
+ el("dlsDetailName").textContent = item.name || "Pakè DLS";
+ el("dlsDetailDescription").textContent = item.description || "";
+ el("dlsDetailAmount").textContent =
+  "Quantité : " + (item.amount || "");
+
+ el("dlsDetailPrice").textContent =
+  "Prix : " + formatHTG(item.price);
+
+ const image = el("dlsDetailImage");
+
+ if (item.imageUrl) {
+  image.src = item.imageUrl;
+  image.hidden = false;
+  image.onerror = () => {
+   image.hidden = true;
+  };
+ } else {
+  image.hidden = true;
+ }
+
+ el("dlsBuyQuantity").value = 1;
+ el("dlsChooseMessage").textContent = "";
+
+ calculateDlsTotal();
+
+ el("dlsPackageDetails").scrollIntoView({
+  behavior:"smooth",
+  block:"center"
+ });
+}
+
+// ======================================
+// DLS STORE - CUSTOMER PACKAGE LIST
+// ======================================
+
+function displayDlsCustomerPackages() {
+ const container = el("dlsCustomerPackages");
+ if (!container) return;
+
+ container.replaceChildren();
+
+ const available = dlsPackages.filter(item => item.active !== false);
+
+ if (!available.length) {
+  container.textContent = "Aucun pakè DLS disponible pour le moment.";
+  return;
+ }
+
+ available.forEach(item => {
+  const card = document.createElement("div");
+  card.className = "dls-card";
+
+  if (item.imageUrl) {
+   const image = document.createElement("img");
+   image.src = item.imageUrl;
+   image.alt = item.name || "Pakè DLS";
+   image.onerror = () => image.remove();
+   card.appendChild(image);
+  }
+
+  const type = document.createElement("p");
+  type.textContent = item.type || "DLS";
+
+  const name = document.createElement("h3");
+  name.textContent = item.name || "Pakè";
+
+  const amount = document.createElement("p");
+  amount.textContent = "Quantité : " + (item.amount || "");
+
+  const price = document.createElement("p");
+  price.className = "dls-price";
+  price.textContent = formatHTG(item.price);
+
+  const description = document.createElement("p");
+  description.textContent = item.description || "";
+
+  const button = document.createElement("button");
+  button.textContent = "Voir détails et commander";
+  button.onclick = () => openDlsPackage(item);
+
+  card.append(type,name,amount,price,description,button);
+  container.appendChild(card);
+ });
+}
+
+// ======================================
+// DLS STORE - SAVE PACKAGE
+// ======================================
+
+el("dlsAdminSave").onclick = async () => {
+ if (!isAdmin) {
+  el("dlsAdminMessage").textContent = "Accès administrateur refusé.";
+  return;
+ }
+
+ const type = el("dlsAdminType").value;
+ const name = el("dlsAdminName").value.trim();
+ const amount = el("dlsAdminAmount").value.trim();
+ const priceInput = el("dlsAdminPrice").value;
+ const price = Number(priceInput);
+ const imageUrl = el("dlsAdminImage").value.trim();
+ const description = el("dlsAdminDescription").value.trim();
+
+ if (!name || !amount || priceInput === "" ||
+     !Number.isFinite(price) || price <= 0) {
+  el("dlsAdminMessage").textContent =
+   "Veuillez entrer le nom, la quantité et un prix valide.";
+  return;
+ }
+
+ if (imageUrl && !/^https?:\/\//i.test(imageUrl)) {
+  el("dlsAdminMessage").textContent = "Lien photo invalide.";
+  return;
+ }
+
+ const button = el("dlsAdminSave");
+ button.disabled = true;
+
+ try {
+  await addDoc(collection(db,"dlsPackages"),{
+   type,
+   name,
+   amount,
+   price,
+   imageUrl,
+   description,
+   active:true,
+   createdAt:serverTimestamp(),
+   updatedAt:serverTimestamp()
+  });
+
+  el("dlsAdminName").value = "";
+  el("dlsAdminAmount").value = "";
+  el("dlsAdminPrice").value = "";
+  el("dlsAdminImage").value = "";
+  el("dlsAdminDescription").value = "";
+
+  el("dlsAdminMessage").textContent =
+   "Pakè anrejistre avèk siksè !";
+ } catch(error) {
+  el("dlsAdminMessage").textContent =
+   "Erreur : " + error.message;
+ } finally {
+  button.disabled = false;
+ }
+};
+
+// ======================================
+// DLS STORE - EDIT PACKAGE
+// ======================================
+
+async function editDlsPackage(item) {
+ if (!isAdmin) return;
+
+ const name = prompt("Nouvo non pakè :",item.name || "");
+ if (name === null || !name.trim()) return;
+
+ const amount = prompt("Nouvo kantite :",item.amount || "");
+ if (amount === null || !amount.trim()) return;
+
+ const priceText = prompt("Nouvo pri HTG :",String(item.price));
+ if (priceText === null || priceText.trim() === "") return;
+
+ const price = Number(priceText);
+
+ if (!Number.isFinite(price) || price <= 0) {
+  alert("Pri a pa valab.");
+  return;
+ }
+
+ const imageUrl = prompt("Nouvo lyen foto :",item.imageUrl || "");
+ if (imageUrl === null) return;
+
+ if (imageUrl.trim() && !/^https?:\/\//i.test(imageUrl.trim())) {
+  alert("Lyen foto a pa valab.");
+  return;
+ }
+
+ const description = prompt("Nouvo deskripsyon :",item.description || "");
+ if (description === null) return;
+
+ try {
+  await updateDoc(doc(db,"dlsPackages",item.id),{
+   name:name.trim(),
+   amount:amount.trim(),
+   price,
+   imageUrl:imageUrl.trim(),
+   description:description.trim(),
+   updatedAt:serverTimestamp()
+  });
+
+  alert("Pakè modifye avèk siksè !");
+ } catch(error) {
+  alert("Erreur : " + error.message);
+ }
+}
+
+// ======================================
+// DLS STORE - ACTIVATE / DEACTIVATE
+// ======================================
+
+async function toggleDlsPackage(item) {
+ if (!isAdmin) return;
+
+ try {
+  await updateDoc(doc(db,"dlsPackages",item.id),{
+   active:item.active === false,
+   updatedAt:serverTimestamp()
+  });
+ } catch(error) {
+  alert("Erreur : " + error.message);
+ }
+}
+
+// ======================================
+// DLS STORE - DELETE PACKAGE
+// ======================================
+
+async function deleteDlsPackage(item) {
+ if (!isAdmin) return;
+
+ if (!confirm("Ou vle efase pakè sa a nèt ?")) return;
+
+ try {
+  await deleteDoc(doc(db,"dlsPackages",item.id));
+ } catch(error) {
+  alert("Erreur : " + error.message);
+ }
+}
+
+// ======================================
+// DLS STORE - ADMIN PACKAGE LIST
+// ======================================
+
+function displayDlsAdminPackages() {
+ const container = el("dlsAdminPackageList");
+ if (!container || !isAdmin) return;
+
+ container.replaceChildren();
+
+ if (!dlsPackages.length) {
+  container.textContent = "Pa gen pakè anrejistre pou kounye a.";
+  return;
+ }
+
+ dlsPackages.forEach(item => {
+  const card = document.createElement("div");
+  card.className = "dls-card";
+
+  const title = document.createElement("h4");
+  title.textContent = item.name || "Pakè DLS";
+
+  const info = document.createElement("p");
+  info.textContent =
+   (item.type || "") + " | " +
+   (item.amount || "") + " | " +
+   formatHTG(item.price);
+
+  const status = document.createElement("p");
+  status.textContent =
+   item.active === false ? "Pa disponib" : "Disponib";
+  status.style.color =
+   item.active === false ? "#f87171" : "#4ade80";
+
+  const edit = document.createElement("button");
+  edit.textContent = "Modifier";
+  edit.onclick = () => editDlsPackage(item);
+
+  const toggle = document.createElement("button");
+  toggle.textContent =
+   item.active === false ? "Rendre disponible" : "Désactiver";
+  toggle.onclick = () => toggleDlsPackage(item);
+
+  const remove = document.createElement("button");
+  remove.textContent = "Supprimer";
+  remove.onclick = () => deleteDlsPackage(item);
+
+  card.append(title,info,status,edit,toggle,remove);
+  container.appendChild(card);
+ });
+}
+
+// ======================================
+// DLS STORE - SELECT PACKAGE FOR ORDER
+// ======================================
+
+el("dlsChoosePackage").onclick = () => {
+ if (!currentUser) {
+  el("dlsChooseMessage").textContent =
+   "Connectez-vous pour commander.";
+  return;
+ }
+
+ if (!selectedDlsPackage) return;
+
+ const quantity = Math.max(
+  1,
+  Math.floor(Number(el("dlsBuyQuantity").value) || 1)
+ );
+
+ const total = selectedDlsPackage.price * quantity;
+
+ el("gamixOrderService").value = selectedDlsPackage.type;
+
+ el("gamixOrderPackage").value =
+  selectedDlsPackage.name +
+  " x " + quantity +
+  " - Total : " + formatHTG(total);
+
+ el("gamixOrderDetails").value =
+  "Pakè : " + selectedDlsPackage.name +
+  "\nQuantité : " + quantity +
+  "\nPrix unitaire : " + formatHTG(selectedDlsPackage.price) +
+  "\nTotal : " + formatHTG(total);
+
+ el("dlsChooseMessage").textContent =
+  "Pakè a ajoute nan fòm kòmand lan. Mete referans NatCash ou epi voye kòmand lan.";
+
+ el("gamixOrderService").scrollIntoView({
+  behavior:"smooth",
+  block:"center"
+ });
+};
+
+// ======================================
+// DLS STORE - FIRESTORE LISTENER
+// ======================================
+
+function loadDlsPackages() {
+ if (stopDlsPackages) stopDlsPackages();
+
+ stopDlsPackages = onSnapshot(
+  collection(db,"dlsPackages"),
+  snapshot => {
+   dlsPackages = snapshot.docs.map(packageDoc => ({
+    id:packageDoc.id,
+    ...packageDoc.data()
+   }));
+
+   displayDlsCustomerPackages();
+   displayDlsAdminPackages();
+  },
+  error => {
+   el("dlsCustomerPackages").textContent =
+    "Erreur de chargement : " + error.message;
+  }
+ );
+}
 
 // ======================================
 // SEND ORDER
@@ -1079,6 +1598,11 @@ onAuthStateChanged(auth,async user => {
   stopAdminOrders = null;
  }
 
+ if (stopDlsPackages) {
+  stopDlsPackages();
+  stopDlsPackages = null;
+ }
+
  if (user) {
   el("auth-form").hidden = true;
   el("user-panel").hidden = false;
@@ -1089,6 +1613,7 @@ onAuthStateChanged(auth,async user => {
   await loadPublicPaymentNumber();
   watchMyLeagueRegistration(user);
   loadMyOrders(user);
+  loadDlsPackages();
 
   try {
    const profile = await getDoc(doc(db,"users",user.uid));
@@ -1105,6 +1630,7 @@ onAuthStateChanged(auth,async user => {
     await loadPaymentNumbers();
     displayAdminRegistrations();
     loadAdminOrders(user);
+    displayDlsAdminPackages();
    }
   } catch(error) {
    el("seller-form").hidden = true;
