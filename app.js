@@ -6,8 +6,7 @@ import {
   signInWithEmailAndPassword,
   sendPasswordResetEmail,
   signOut,
-  onAuthStateChanged,
-  updateProfile
+  onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 import {
@@ -17,1434 +16,1311 @@ import {
   getDocs,
   collection,
   addDoc,
-  onSnapshot,
   updateDoc,
   deleteDoc,
-  serverTimestamp,
+  onSnapshot,
   query,
-  where
+  orderBy,
+  serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
-// UID ADMINISTRATEUR PRINCIPAL — KORIJЕ
+// ========================================
+// CONFIGURATION GAMIX
+// ========================================
+
 const ADMIN_UID = "ZVRrZbwYkVZuRlmdbQie2iCktZQ2";
-
 const REGISTRATION_FEE = 500;
-const WHATSAPP_GROUP_LINK = "https://chat.whatsapp.com/HDxJpIeNa082ulFRcn0VN6?s=sh&p=a&iam=2";
 
-const el = id => document.getElementById(id);
+const WHATSAPP_GROUP =
+  "https://chat.whatsapp.com/HDxJpIeNa082ulFRcn0VN6?s=sh&p=a&iam=2";
 
 let currentUser = null;
-let currentRole = null;
-let isAdmin = false;
-
-let stopProducts = null;
-let stopRegistrations = null;
-let stopMyRegistration = null;
-let stopApprovedTeams = null;
-let stopMyOrders = null;
-let stopAdminOrders = null;
-let stopDlsPackages = null;
-let stopUsers = null;
-
-let dlsPackages = [];
+let currentUserData = null;
 let selectedDlsPackage = null;
 
-function msg(id, text) {
-  if (el(id)) el(id).textContent = text;
+let stopProducts = null;
+let stopDlsPackages = null;
+let stopApprovedTeams = null;
+let stopPaymentSettings = null;
+let stopMyOrders = null;
+let stopAdminUsers = null;
+let stopAdminOrders = null;
+let stopAdminRegistrations = null;
+
+// ========================================
+// OUTILS
+// ========================================
+
+function el(id) {
+  return document.getElementById(id);
 }
 
-function formatHTG(n) {
-  return Number(n || 0).toLocaleString("fr-FR") + " HTG";
+function message(id, text, type = "") {
+  const element = el(id);
+  if (!element) return;
+
+  element.textContent = text;
+  element.className = "message " + type;
 }
 
-function validUrl(v) {
-  return !v || /^https?:\/\//i.test(v);
+function value(id) {
+  return el(id)?.value?.trim() || "";
 }
 
-function safeStop(name) {
-  if (name && typeof name === "function") name();
+function formatHTG(amount) {
+  return Number(amount || 0).toLocaleString("fr-FR") + " HTG";
 }
 
-function togglePassword(inputId, buttonId) {
-  const input = el(inputId);
-  const button = el(buttonId);
-
-  if (!input || !button) return;
-
-  button.onclick = () => {
-    const show = input.type === "password";
-    input.type = show ? "text" : "password";
-    button.textContent = show ? "🙈" : "👁️";
-  };
+function isAdmin() {
+  return currentUser?.uid === ADMIN_UID;
 }
 
-togglePassword("password", "showPassword");
-togglePassword("loginPassword", "showLoginPassword");
-
-// =====================================
-// INSCRIPTION
-// =====================================
-
-if (el("register")) {
-  el("register").onclick = async () => {
-    const name = el("fullName").value.trim();
-    const email = el("email").value.trim();
-    const password = el("password").value;
-
-    if (!name || !email || !password)
-      return msg("accountMessage", "Veuillez remplir tous les champs.");
-
-    if (password.length < 6)
-      return msg("accountMessage", "Le mot de passe doit contenir au moins 6 caractères.");
-
-    try {
-      const result = await createUserWithEmailAndPassword(auth, email, password);
-
-      await updateProfile(result.user, { displayName: name });
-
-      await setDoc(doc(db, "users", result.user.uid), {
-        name,
-        email,
-        role: "buyer",
-        createdAt: serverTimestamp()
-      });
-
-      msg("accountMessage", "Compte client créé avec succès !");
-    } catch (e) {
-      msg("accountMessage", "Erreur : " + e.message);
-    }
-  };
+function validUrl(url) {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
 }
 
-// =====================================
+function stopListener(name) {
+  if (name === "products" && stopProducts) {
+    stopProducts();
+    stopProducts = null;
+  }
+
+  if (name === "packages" && stopDlsPackages) {
+    stopDlsPackages();
+    stopDlsPackages = null;
+  }
+
+  if (name === "teams" && stopApprovedTeams) {
+    stopApprovedTeams();
+    stopApprovedTeams = null;
+  }
+
+  if (name === "payments" && stopPaymentSettings) {
+    stopPaymentSettings();
+    stopPaymentSettings = null;
+  }
+
+  if (name === "orders" && stopMyOrders) {
+    stopMyOrders();
+    stopMyOrders = null;
+  }
+
+  if (name === "users" && stopAdminUsers) {
+    stopAdminUsers();
+    stopAdminUsers = null;
+  }
+
+  if (name === "adminOrders" && stopAdminOrders) {
+    stopAdminOrders();
+    stopAdminOrders = null;
+  }
+
+  if (name === "registrations" && stopAdminRegistrations) {
+    stopAdminRegistrations();
+    stopAdminRegistrations = null;
+  }
+}
+
+function clearPrivateListeners() {
+  [
+    "orders",
+    "users",
+    "adminOrders",
+    "registrations"
+  ].forEach(stopListener);
+}
+
+function makeElement(tag, text = "") {
+  const element = document.createElement(tag);
+  if (text) element.textContent = text;
+  return element;
+}
+
+function makeButton(text, callback) {
+  const button = makeElement("button", text);
+  button.type = "button";
+  button.addEventListener("click", callback);
+  return button;
+}
+
+function show(element, visible = true) {
+  if (!element) return;
+  element.classList.toggle("hidden", !visible);
+}
+
+function getDateText(data) {
+  if (!data?.createdAt) return "";
+
+  if (data.createdAt.toDate) {
+    return data.createdAt.toDate().toLocaleString("fr-FR");
+  }
+
+  return "";
+}
+
+// ========================================
+// MOT DE PASSE : AFFICHER / CACHER
+// ========================================
+
+el("showPassword")?.addEventListener("change", event => {
+  if (el("password")) {
+    el("password").type = event.target.checked ? "text" : "password";
+  }
+});
+
+el("showLoginPassword")?.addEventListener("change", event => {
+  if (el("loginPassword")) {
+    el("loginPassword").type =
+      event.target.checked ? "text" : "password";
+  }
+});
+
+// ========================================
+// INSCRIPTION CLIENT
+// ========================================
+
+el("register")?.addEventListener("click", async () => {
+  const name = value("fullName");
+  const email = value("email");
+  const password = value("password");
+
+  if (!name || !email || !password) {
+    message("accountMessage", "Veuillez remplir tous les champs.", "error");
+    return;
+  }
+
+  if (password.length < 6) {
+    message("accountMessage", "Le mot de passe doit contenir au moins 6 caractères.", "error");
+    return;
+  }
+
+  try {
+    message("accountMessage", "Création du compte...");
+
+    const result = await createUserWithEmailAndPassword(
+      auth,
+      email,
+      password
+    );
+
+    await setDoc(doc(db, "users", result.user.uid), {
+      name,
+      email,
+      role: "buyer",
+      createdAt: serverTimestamp()
+    });
+
+    message("accountMessage", "Compte créé avec succès !", "success");
+
+  } catch (error) {
+    console.error(error);
+    message("accountMessage", error.message, "error");
+  }
+});
+
+// ========================================
 // CONNEXION
-// =====================================
+// ========================================
 
-if (el("login")) {
-  el("login").onclick = async () => {
-    try {
-      await signInWithEmailAndPassword(
-        auth,
-        el("loginEmail").value.trim(),
-        el("loginPassword").value
-      );
+el("login")?.addEventListener("click", async () => {
+  const email = value("loginEmail");
+  const password = value("loginPassword");
 
-      msg("accountMessage", "Connexion réussie !");
-    } catch (e) {
-      msg("accountMessage", "Erreur : " + e.message);
-    }
-  };
-}
+  if (!email || !password) {
+    message("accountMessage", "Entrez votre email et votre mot de passe.", "error");
+    return;
+  }
 
-// =====================================
+  try {
+    message("accountMessage", "Connexion en cours...");
+
+    await signInWithEmailAndPassword(auth, email, password);
+
+    message("accountMessage", "Connexion réussie.", "success");
+
+  } catch (error) {
+    console.error(error);
+    message("accountMessage", "Connexion impossible : " + error.message, "error");
+  }
+});
+
+// ========================================
 // MOT DE PASSE OUBLIÉ
-// =====================================
+// ========================================
 
-if (el("reset")) {
-  el("reset").onclick = async () => {
-    const email = el("loginEmail").value.trim();
+el("reset")?.addEventListener("click", async () => {
+  const email = value("loginEmail") || value("email");
 
-    if (!email)
-      return msg("accountMessage", "Entrez votre adresse e-mail.");
+  if (!email) {
+    message("accountMessage", "Entrez votre email pour recevoir le lien.", "error");
+    return;
+  }
 
-    try {
-      await sendPasswordResetEmail(auth, email);
-      msg("accountMessage", "Consultez votre boîte e-mail.");
-    } catch (e) {
-      msg("accountMessage", "Erreur : " + e.message);
-    }
-  };
-}
+  try {
+    await sendPasswordResetEmail(auth, email);
+    message("accountMessage", "Lien de réinitialisation envoyé par email.", "success");
+  } catch (error) {
+    console.error(error);
+    message("accountMessage", error.message, "error");
+  }
+});
 
-// =====================================
+// ========================================
 // DÉCONNEXION
-// =====================================
+// ========================================
 
-if (el("logout")) {
-  el("logout").onclick = async () => {
-    try {
-      await signOut(auth);
-      msg("accountMessage", "Vous êtes déconnecté.");
-    } catch (e) {
-      msg("accountMessage", "Erreur : " + e.message);
-    }
-  };
-}
-
-// =====================================
-// APPARENCE GAMIX
-// =====================================
-
-function applySiteAppearance(data = {}) {
-  const vals = {
-    bgColor: data.bgColor || "#07111f",
-    cardColor: data.cardColor || "#14243a",
-    buttonColor: data.buttonColor || "#0284c7",
-    textColor: data.textColor || "#ffffff"
-  };
-
-  document.documentElement.style.setProperty("--gamix-bg", vals.bgColor);
-  document.documentElement.style.setProperty("--gamix-card", vals.cardColor);
-  document.documentElement.style.setProperty("--gamix-button", vals.buttonColor);
-  document.documentElement.style.setProperty("--gamix-text", vals.textColor);
-
-  document.body.style.backgroundColor = vals.bgColor;
-  document.body.style.color = vals.textColor;
-
-  const logo = el("gamixSiteLogo");
-
-  if (logo) {
-    if (validUrl(data.logoUrl) && data.logoUrl) {
-      logo.src = data.logoUrl;
-      logo.classList.remove("hidden");
-      logo.onerror = () => logo.classList.add("hidden");
-    } else {
-      logo.classList.add("hidden");
-    }
+el("logout")?.addEventListener("click", async () => {
+  try {
+    await signOut(auth);
+  } catch (error) {
+    console.error(error);
+    alert("Erreur lors de la déconnexion.");
   }
+});
 
-  if (el("siteLogoUrl")) el("siteLogoUrl").value = data.logoUrl || "";
-
-  for (const [id, key] of [
-    ["siteBgColor", "bgColor"],
-    ["siteCardColor", "cardColor"],
-    ["siteButtonColor", "buttonColor"],
-    ["siteTextColor", "textColor"]
-  ]) {
-    if (el(id)) el(id).value = vals[key];
-  }
-}
+// ========================================
+// APPARENCE DU SITE
+// ========================================
 
 async function loadSiteAppearance() {
   try {
-    const s = await getDoc(doc(db, "settings", "siteAppearance"));
-    applySiteAppearance(s.exists() ? s.data() : {});
-  } catch (e) {
-    console.error(e);
-    applySiteAppearance({});
+    const reference = doc(db, "settings", "siteAppearance");
+    const result = await getDoc(reference);
+
+    if (!result.exists()) return;
+
+    const settings = result.data();
+
+    if (settings.bgColor) {
+      document.documentElement.style.setProperty("--bg", settings.bgColor);
+    }
+
+    if (settings.cardColor) {
+      document.documentElement.style.setProperty("--card", settings.cardColor);
+    }
+
+    if (settings.buttonColor) {
+      document.documentElement.style.setProperty("--blue", settings.buttonColor);
+    }
+
+    if (settings.textColor) {
+      document.documentElement.style.setProperty("--text", settings.textColor);
+    }
+
+    if (settings.logoUrl && validUrl(settings.logoUrl)) {
+      const area = el("siteLogoArea");
+      if (area) {
+        const image = document.createElement("img");
+        image.src = settings.logoUrl;
+        image.alt = "Logo GAMIX";
+        image.style.maxWidth = "180px";
+        image.style.maxHeight = "100px";
+        area.replaceChildren(image);
+      }
+    }
+
+    if (el("siteLogoUrl")) el("siteLogoUrl").value = settings.logoUrl || "";
+    if (el("siteBgColor")) el("siteBgColor").value = settings.bgColor || "#07152f";
+    if (el("siteCardColor")) el("siteCardColor").value = settings.cardColor || "#102448";
+    if (el("siteButtonColor")) el("siteButtonColor").value = settings.buttonColor || "#1677ff";
+    if (el("siteTextColor")) el("siteTextColor").value = settings.textColor || "#f4f7ff";
+
+  } catch (error) {
+    console.error("Erreur apparence :", error);
   }
 }
 
-if (el("saveSiteAppearance")) {
-  el("saveSiteAppearance").onclick = async () => {
-    if (!isAdmin)
-      return msg("siteAppearanceMessage", "Accès administrateur refusé.");
+el("saveSiteAppearance")?.addEventListener("click", async () => {
+  if (!isAdmin()) return;
 
-    const logoUrl = el("siteLogoUrl").value.trim();
+  const logoUrl = value("siteLogoUrl");
 
-    if (!validUrl(logoUrl))
-      return msg("siteAppearanceMessage", "Lien logo invalide.");
+  if (logoUrl && !validUrl(logoUrl)) {
+    message("siteAppearanceMessage", "L'adresse du logo doit commencer par https://", "error");
+    return;
+  }
 
-    const data = {
+  try {
+    await setDoc(doc(db, "settings", "siteAppearance"), {
       logoUrl,
-      bgColor: el("siteBgColor").value,
-      cardColor: el("siteCardColor").value,
-      buttonColor: el("siteButtonColor").value,
-      textColor: el("siteTextColor").value,
-      updatedAt: serverTimestamp()
-    };
+      bgColor: value("siteBgColor"),
+      cardColor: value("siteCardColor"),
+      buttonColor: value("siteButtonColor"),
+      textColor: value("siteTextColor")
+    });
 
-    try {
-      await setDoc(doc(db, "settings", "siteAppearance"), data);
-      applySiteAppearance(data);
-      msg("siteAppearanceMessage", "Apparence GAMIX enregistrée.");
-    } catch (e) {
-      msg("siteAppearanceMessage", "Erreur : " + e.message);
-    }
-  };
+    await loadSiteAppearance();
+
+    message("siteAppearanceMessage", "Apparence enregistrée.", "success");
+
+  } catch (error) {
+    console.error(error);
+    message("siteAppearanceMessage", error.message, "error");
+  }
+});
+
+// ========================================
+// NUMÉROS DE PAIEMENT
+// ========================================
+
+function loadPaymentSettings() {
+  stopListener("payments");
+
+  stopPaymentSettings = onSnapshot(
+    doc(db, "settings", "paymentMethods"),
+    snapshot => {
+      const data = snapshot.exists() ? snapshot.data() : {};
+
+      if (el("publicNatCash")) {
+        el("publicNatCash").textContent = data.natcash || "Non disponible";
+      }
+
+      if (el("adminNatCash")) {
+        el("adminNatCash").value = data.natcash || "";
+      }
+
+      if (el("adminMonCash")) {
+        el("adminMonCash").value = data.moncash || "";
+      }
+    },
+    error => console.error("Erreur paiement :", error)
+  );
 }
 
-// =====================================
-// PRODUITS GAMIX
-// =====================================
+el("copyNatCash")?.addEventListener("click", async () => {
+  const number = el("publicNatCash")?.textContent || "";
+
+  if (!number || number === "Non disponible") {
+    alert("Le numéro NatCash n'est pas disponible.");
+    return;
+  }
+
+  try {
+    await navigator.clipboard.writeText(number);
+    alert("Numéro NatCash copié.");
+  } catch {
+    alert("Impossible de copier le numéro.");
+  }
+});
+
+el("savePaymentNumbers")?.addEventListener("click", async () => {
+  if (!isAdmin()) return;
+
+  try {
+    await setDoc(doc(db, "settings", "paymentMethods"), {
+      natcash: value("adminNatCash"),
+      moncash: value("adminMonCash")
+    });
+
+    message("adminMessage", "Numéros enregistrés.", "success");
+
+  } catch (error) {
+    console.error(error);
+    message("adminMessage", error.message, "error");
+  }
+});
+
+// ========================================
+// BOUTIQUE : AFFICHER LES PRODUITS
+// ========================================
 
 function displayProducts() {
-  const c = el("publishedProducts");
-  if (!c) return;
-
-  safeStop(stopProducts);
+  stopListener("products");
 
   stopProducts = onSnapshot(
     collection(db, "products"),
-    s => {
-      c.replaceChildren();
+    snapshot => {
+      const container = el("publishedProducts");
+      if (!container) return;
 
-      if (s.empty) {
-        c.textContent = "Aucun produit disponible pour le moment.";
+      container.replaceChildren();
+
+      const products = snapshot.docs
+        .map(item => ({ id: item.id, ...item.data() }))
+        .filter(product => product.active !== false);
+
+      if (!products.length) {
+        container.append(makeElement("p", "Aucun produit disponible pour le moment."));
         return;
       }
 
-      s.forEach(d => {
-        const p = { id: d.id, ...d.data() };
+      products.forEach(product => {
+        const card = makeElement("div");
+        card.className = "card";
+        card.dataset.category = product.category || "";
 
-        if (p.active === false) return;
-
-        const card = document.createElement("article");
-        card.className = "product-card";
-        card.dataset.category = p.category || "";
-
-        if (p.imageUrl) {
-          const im = document.createElement("img");
-          im.className = "product-image";
-          im.src = p.imageUrl;
-          im.alt = p.name || "Produit";
-          im.onerror = () => im.remove();
-          card.append(im);
+        if (product.imageUrl && validUrl(product.imageUrl)) {
+          const image = makeElement("img");
+          image.src = product.imageUrl;
+          image.alt = product.name || "Produit GAMIX";
+          image.loading = "lazy";
+          card.append(image);
         }
 
-        const h = document.createElement("h3");
-        h.textContent = p.name || "Produit";
+        card.append(makeElement("h3", product.name || "Produit"));
+        card.append(makeElement("p", product.description || ""));
+        card.append(makeElement("p", formatHTG(product.price)));
+        card.append(makeElement("span", product.category || "Autres"));
 
-        const desc = document.createElement("p");
-        desc.textContent = p.description || "";
+        const detailsButton = makeButton("Voir les détails", () => {
+          showProductDetails(product);
+        });
 
-        const price = document.createElement("p");
-        price.className = "price";
-        price.textContent = formatHTG(p.price);
+        card.append(detailsButton);
 
-        const cat = document.createElement("p");
-        cat.className = "muted";
-        cat.textContent = p.category || "";
-
-        const detail = document.createElement("button");
-        detail.textContent = "Voir les détails";
-
-        detail.onclick = () => {
-          alert(
-            (p.name || "Produit") +
-            "\n\n" + (p.description || "") +
-            "\n\nPrix : " + formatHTG(p.price)
-          );
-        };
-
-        card.append(h, desc, price, cat, detail);
-
-        if (isAdmin) {
-          const edit = document.createElement("button");
-          edit.textContent = "Modifier";
-          edit.onclick = () => editProduct(p);
-
-          const del = document.createElement("button");
-          del.textContent = "Supprimer";
-          del.onclick = () => deleteProduct(p);
-
-          card.append(edit, del);
-        }
-
-        c.append(card);
+        container.append(card);
       });
 
-      if (typeof filtrerProduits === "function") filtrerProduits();
-    },
-    e => {
-      c.textContent = "Erreur : " + e.message;
-    }
-  );
-}
-
-async function editProduct(p) {
-  if (!isAdmin) return;
-
-  const name = prompt("Nom du produit :", p.name || "");
-  if (name === null || !name.trim()) return;
-
-  const description = prompt("Description :", p.description || "");
-  if (description === null) return;
-
-  const priceText = prompt("Prix HTG :", String(p.price ?? ""));
-  if (priceText === null) return;
-
-  const price = Number(priceText);
-
-  if (!Number.isFinite(price) || price < 0)
-    return alert("Prix invalide.");
-
-  const imageUrl = prompt("Lien photo :", p.imageUrl || "");
-
-  if (imageUrl === null || !validUrl(imageUrl.trim()))
-    return alert("Lien photo invalide.");
-
-  const category = prompt(
-    "Catégorie (Consoles, Accessoires, PC Gaming, Jeux vidéo, Autres) :",
-    p.category || "Autres"
-  );
-
-  if (category === null) return;
-
-  try {
-    await updateDoc(doc(db, "products", p.id), {
-      name: name.trim(),
-      description: description.trim(),
-      price,
-      imageUrl: imageUrl.trim(),
-      category: category.trim(),
-      updatedAt: serverTimestamp()
-    });
-  } catch (e) {
-    alert("Erreur : " + e.message);
-  }
-}
-
-async function deleteProduct(p) {
-  if (!isAdmin || !confirm("Supprimer ce produit ?")) return;
-
-  try {
-    await deleteDoc(doc(db, "products", p.id));
-  } catch (e) {
-    alert("Erreur : " + e.message);
-  }
-}
-
-if (el("publishProduct")) {
-  el("publishProduct").onclick = async () => {
-    if (!isAdmin)
-      return msg("shopMessage", "Seul l'administrateur peut publier des produits.");
-
-    const name = el("productName").value.trim();
-    const description = el("productDescription").value.trim();
-    const priceText = el("productPrice").value;
-    const price = Number(priceText);
-    const category = el("productCategory").value;
-    const imageUrl = el("productImageUrl").value.trim();
-
-    if (
-      !name ||
-      !description ||
-      !category ||
-      priceText === "" ||
-      !Number.isFinite(price) ||
-      price < 0
-    ) {
-      return msg("shopMessage", "Remplissez correctement tous les champs.");
-    }
-
-    if (!validUrl(imageUrl))
-      return msg("shopMessage", "Lien photo invalide.");
-
-    try {
-      await addDoc(collection(db, "products"), {
-        name,
-        description,
-        price,
-        category,
-        imageUrl,
-        active: true,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp()
-      });
-
-      for (const id of [
-        "productName",
-        "productDescription",
-        "productPrice",
-        "productImageUrl"
-      ]) {
-        el(id).value = "";
+      if (typeof window.filtrerProduits === "function") {
+        window.filtrerProduits();
       }
-
-      el("productCategory").value = "";
-      msg("shopMessage", "Produit publié avec succès.");
-    } catch (e) {
-      msg("shopMessage", "Erreur : " + e.message);
+    },
+    error => {
+      console.error(error);
+      message("shopMessage", "Impossible de charger les produits.", "error");
     }
-  };
+  );
 }
 
-// =====================================
-// PAIEMENTS NATCASH / MONCASH
-// =====================================
+function showProductDetails(product) {
+  const panel = el("productDetails");
+  if (!panel) return;
 
-async function loadPaymentNumbers() {
-  try {
-    const s = await getDoc(doc(db, "settings", "paymentMethods"));
+  el("productDetailName").textContent = product.name || "Produit";
+  el("productDetailDescription").textContent = product.description || "";
+  el("productDetailPrice").textContent = formatHTG(product.price);
 
-    if (s.exists()) {
-      el("adminMonCash").value = s.data().monCash || "";
-      el("adminNatCash").value = s.data().natCash || "";
-    }
-  } catch (e) {
-    msg("adminMessage", "Erreur : " + e.message);
+  const gallery = el("productDetailGallery");
+  gallery.replaceChildren();
+
+  const photos = [];
+
+  if (product.imageUrl) photos.push(product.imageUrl);
+
+  if (Array.isArray(product.images)) {
+    photos.push(...product.images);
   }
+
+  photos.filter(validUrl).forEach(url => {
+    const image = makeElement("img");
+    image.src = url;
+    image.alt = product.name || "Photo produit";
+    gallery.append(image);
+  });
+
+  show(panel);
+  panel.scrollIntoView({ behavior: "smooth" });
 }
 
-async function loadPublicPaymentNumber() {
-  const display = el("publicNatCash");
-  if (!display) return;
+// ========================================
+// ADMIN : PUBLIER UN PRODUIT
+// ========================================
 
-  let number = "";
+el("publishProduct")?.addEventListener("click", async () => {
+  if (!isAdmin()) return;
+
+  const name = value("productName");
+  const description = value("productDescription");
+  const price = Number(value("productPrice"));
+  const category = value("productCategory");
+  const imageUrl = value("productImageUrl");
+
+  if (!name || !description || !Number.isFinite(price) || price < 0) {
+    message("shopMessage", "Remplissez correctement le nom, la description et le prix.", "error");
+    return;
+  }
+
+  if (imageUrl && !validUrl(imageUrl)) {
+    message("shopMessage", "La photo doit avoir une adresse HTTPS valide.", "error");
+    return;
+  }
 
   try {
-    const s = await getDoc(doc(db, "settings", "paymentMethods"));
+    await addDoc(collection(db, "products"), {
+      name,
+      description,
+      price,
+      category,
+      imageUrl,
+      images: imageUrl ? [imageUrl] : [],
+      active: true,
+      createdAt: serverTimestamp()
+    });
 
-    if (s.exists()) number = (s.data().natCash || "").trim();
+    el("productName").value = "";
+    el("productDescription").value = "";
+    el("productPrice").value = "";
+    el("productImageUrl").value = "";
 
-    display.textContent =
-      number || "Numéro NatCash indisponible. Contactez l'administration.";
+    message("shopMessage", "Produit publié avec succès.", "success");
 
-    if (el("copyNatCash")) {
-      el("copyNatCash").onclick = async () => {
-        if (!number) return alert("Numéro NatCash indisponible.");
+  } catch (error) {
+    console.error(error);
+    message("shopMessage", error.message, "error");
+  }
+});
+
+// ========================================
+// ADMIN : GESTION DES PRODUITS
+// ========================================
+
+function loadAdminProducts() {
+  if (!isAdmin()) return;
+
+  onSnapshot(collection(db, "products"), snapshot => {
+    const container = el("adminProductsList");
+    if (!container) return;
+
+    container.replaceChildren();
+
+    snapshot.forEach(item => {
+      const product = item.data();
+      const row = makeElement("div");
+      row.className = "panel";
+
+      row.append(makeElement("strong", product.name || "Produit"));
+      row.append(makeElement("p", formatHTG(product.price)));
+
+      row.append(makeButton("Modifier", async () => {
+        const newName = prompt("Nom du produit :", product.name || "");
+        if (newName === null || !newName.trim()) return;
+
+        const newPrice = prompt("Prix en HTG :", product.price || 0);
+        if (newPrice === null || !Number.isFinite(Number(newPrice))) return;
 
         try {
-          await navigator.clipboard.writeText(number);
-          alert("Numéro copié.");
-        } catch (e) {
-          alert("Copiez manuellement : " + number);
+          await updateDoc(doc(db, "products", item.id), {
+            name: newName.trim(),
+            price: Number(newPrice)
+          });
+        } catch (error) {
+          alert(error.message);
         }
-      };
-    }
-  } catch (e) {
-    display.textContent = "Impossible de charger le numéro NatCash.";
-  }
-}
+      }));
 
-if (el("savePaymentNumbers")) {
-  el("savePaymentNumbers").onclick = async () => {
-    if (!isAdmin)
-      return msg("adminMessage", "Accès administrateur refusé.");
-
-    const monCash = el("adminMonCash").value.trim();
-    const natCash = el("adminNatCash").value.trim();
-
-    if (!natCash)
-      return msg("adminMessage", "Entrez le numéro NatCash.");
-
-    try {
-      await setDoc(doc(db, "settings", "paymentMethods"), {
-        monCash,
-        natCash,
-        updatedAt: serverTimestamp()
-      });
-
-      msg("adminMessage", "Numéros enregistrés.");
-      await loadPublicPaymentNumber();
-    } catch (e) {
-      msg("adminMessage", "Erreur : " + e.message);
-    }
-  };
-}
-
-// =====================================
-// INSCRIPTION DLS LEAGUE
-// =====================================
-
-if (el("registerLeague")) {
-  el("registerLeague").onclick = async () => {
-    if (!currentUser)
-      return msg("leagueMessage", "Connectez-vous d'abord.");
-
-    const teamName = el("teamName").value.trim();
-    const captainName = el("captainName").value.trim();
-    const dlsId = el("dlsId").value.trim();
-    const paymentMethod = el("paymentMethod").value;
-    const payerPhone = el("payerPhone").value.trim();
-    const transactionReference = el("transactionReference").value.trim();
-
-    if (!teamName || !captainName || !dlsId || !paymentMethod)
-      return msg("leagueMessage", "Veuillez remplir les champs obligatoires.");
-
-    if (
-      paymentMethod === "NatCash" &&
-      (!payerPhone || !transactionReference)
-    ) {
-      return msg(
-        "leagueMessage",
-        "Entrez le numéro utilisé et la référence du transfert."
-      );
-    }
-
-    try {
-      await addDoc(collection(db, "leagueRegistrations"), {
-        teamName,
-        captainName,
-        dlsId,
-        paymentMethod,
-        payerPhone,
-        transactionReference,
-        paymentStatus: paymentMethod === "NatCash" ? "declared" : "awaiting_payment",
-        amount: REGISTRATION_FEE,
-        userId: currentUser.uid,
-        email: currentUser.email || "",
-        status: "pending",
-        createdAt: serverTimestamp()
-      });
-
-      for (const id of [
-        "teamName",
-        "captainName",
-        "dlsId",
-        "payerPhone",
-        "transactionReference"
-      ]) {
-        el(id).value = "";
-      }
-
-      el("paymentMethod").value = "";
-
-      msg(
-        "leagueMessage",
-        "Inscription envoyée. Le paiement sera vérifié manuellement."
-      );
-    } catch (e) {
-      msg("leagueMessage", "Erreur : " + e.message);
-    }
-  };
-}
-
-// =====================================
-// EKIP KI VALIDE
-// =====================================
-
-function displayApprovedTeams() {
-  const c = el("approvedTeamsList");
-  if (!c) return;
-
-  safeStop(stopApprovedTeams);
-
-  stopApprovedTeams = onSnapshot(
-    collection(db, "approvedTeams"),
-    s => {
-      c.replaceChildren();
-
-      if (s.empty) {
-        c.textContent = "Aucune équipe validée pour le moment.";
-        return;
-      }
-
-      s.forEach(d => {
-        const t = d.data();
-        const card = document.createElement("div");
-        card.className = "card";
-
-        const h = document.createElement("h4");
-        h.textContent = t.teamName || "Équipe";
-
-        const p = document.createElement("p");
-        p.textContent = "Capitaine : " + (t.captainName || "Non précisé");
-
-        const st = document.createElement("p");
-        st.textContent = "✅ Inscription validée";
-
-        card.append(h, p, st);
-        c.append(card);
-      });
-    },
-    e => {
-      c.textContent = "Erreur : " + e.message;
-    }
-  );
-}
-
-function watchMyLeagueRegistration(user) {
-  const area = el("joinGroupArea");
-  if (!area) return;
-
-  area.hidden = true;
-  safeStop(stopMyRegistration);
-
-  stopMyRegistration = onSnapshot(
-    query(
-      collection(db, "leagueRegistrations"),
-      where("userId", "==", user.uid)
-    ),
-    s => {
-      area.hidden = !s.docs.some(d => d.data().status === "approved");
-    },
-    e => {
-      area.hidden = true;
-      console.error(e);
-    }
-  );
-}
-
-// =====================================
-// ADMIN INSCRIPTIONS DLS
-// =====================================
-
-function displayAdminRegistrations() {
-  const c = el("adminRegistrations");
-
-  if (!c || !isAdmin) return;
-
-  safeStop(stopRegistrations);
-
-  stopRegistrations = onSnapshot(
-    collection(db, "leagueRegistrations"),
-    s => {
-      c.replaceChildren();
-
-      if (s.empty) {
-        c.textContent = "Aucune inscription.";
-        return;
-      }
-
-      s.forEach(d => {
-        const x = d.data();
-        const card = document.createElement("div");
-        card.className = "admin-card";
-
-        const h = document.createElement("h4");
-        h.textContent = x.teamName || "Équipe";
-
-        const p = document.createElement("p");
-        p.style.whiteSpace = "pre-line";
-        p.textContent =
-          "Capitaine : " + (x.captainName || "") +
-          "\nDLS ID : " + (x.dlsId || "") +
-          "\nPaiement : " + (x.paymentMethod || "") +
-          "\nTéléphone : " + (x.payerPhone || "") +
-          "\nRéférence : " + (x.transactionReference || "") +
-          "\nMontant : " + formatHTG(x.amount) +
-          "\nStatut : " + (x.status || "pending") +
-          "\nE-mail : " + (x.email || "");
-
-        card.append(h, p);
-
-        if (x.status === "pending") {
-          const a = document.createElement("button");
-          a.textContent = "Accepter";
-
-          a.onclick = async () => {
-            if (!confirm("As-tu vérifié la réception des 500 HTG ?")) return;
-
-            try {
-              await setDoc(doc(db, "approvedTeams", d.id), {
-                teamName: x.teamName || "Équipe",
-                captainName: x.captainName || "",
-                status: "approved",
-                approvedAt: serverTimestamp()
-              });
-
-              await updateDoc(doc(db, "leagueRegistrations", d.id), {
-                status: "approved",
-                paymentStatus: "paid",
-                reviewedAt: serverTimestamp()
-              });
-            } catch (e) {
-              alert("Erreur : " + e.message);
-            }
-          };
-
-          const r = document.createElement("button");
-          r.textContent = "Refuser";
-
-          r.onclick = async () => {
-            if (!confirm("Refuser cette inscription ?")) return;
-
-            try {
-              await updateDoc(doc(db, "leagueRegistrations", d.id), {
-                status: "rejected",
-                reviewedAt: serverTimestamp()
-              });
-            } catch (e) {
-              alert("Erreur : " + e.message);
-            }
-          };
-
-          card.append(a, r);
+      row.append(makeButton(
+        product.active === false ? "Activer" : "Désactiver",
+        async () => {
+          try {
+            await updateDoc(doc(db, "products", item.id), {
+              active: product.active === false
+            });
+          } catch (error) {
+            alert(error.message);
+          }
         }
+      ));
 
-        c.append(card);
-      });
-    },
-    e => {
-      c.textContent = "Erreur : " + e.message;
-    }
-  );
-}
+      row.append(makeButton("Supprimer", async () => {
+        if (!confirm("Supprimer ce produit ?")) return;
 
-// =====================================
-// PAKÈ DLS POU KLIYAN
-// =====================================
+        try {
+          await deleteDoc(doc(db, "products", item.id));
+        } catch (error) {
+          alert(error.message);
+        }
+      }));
 
-function displayDlsCustomerPackages() {
-  const c = el("dlsCustomerPackages");
-  if (!c) return;
-
-  c.replaceChildren();
-
-  const available = dlsPackages.filter(x => x.active !== false);
-
-  if (!available.length) {
-    c.textContent = "Aucun pakè DLS disponible.";
-    return;
-  }
-
-  available.forEach(item => {
-    const card = document.createElement("div");
-    card.className = "dls-card";
-
-    if (item.imageUrl) {
-      const im = document.createElement("img");
-      im.src = item.imageUrl;
-      im.alt = item.name || "Pakè";
-      im.onerror = () => im.remove();
-      card.append(im);
-    }
-
-    const type = document.createElement("p");
-    type.textContent = item.type || "DLS";
-
-    const h = document.createElement("h3");
-    h.textContent = item.name || "Pakè";
-
-    const amount = document.createElement("p");
-    amount.textContent = "Quantité : " + (item.amount || "");
-
-    const price = document.createElement("p");
-    price.className = "price";
-    price.textContent = formatHTG(item.price);
-
-    const desc = document.createElement("p");
-    desc.textContent = item.description || "";
-
-    const b = document.createElement("button");
-    b.textContent = "Voir détails et commander";
-    b.onclick = () => openDlsPackage(item);
-
-    card.append(type, h, amount, price, desc, b);
-    c.append(card);
+      container.append(row);
+    });
   });
 }
 
-function openDlsPackage(item) {
-  selectedDlsPackage = item;
-
-  el("dlsPackageDetails").hidden = false;
-  el("dlsDetailName").textContent = item.name || "Pakè DLS";
-  el("dlsDetailDescription").textContent = item.description || "";
-  el("dlsDetailAmount").textContent = "Quantité : " + (item.amount || "");
-  el("dlsDetailPrice").textContent = "Prix : " + formatHTG(item.price);
-
-  const im = el("dlsDetailImage");
-
-  if (item.imageUrl) {
-    im.src = item.imageUrl;
-    im.hidden = false;
-  } else {
-    im.hidden = true;
-  }
-
-  el("dlsBuyQuantity").value = 1;
-  el("dlsChooseMessage").textContent = "";
-
-  calculateDlsTotal();
-
-  el("dlsPackageDetails").scrollIntoView({
-    behavior: "smooth",
-    block: "center"
-  });
-}
-
-function calculateDlsTotal() {
-  if (!selectedDlsPackage) return;
-
-  let q = Math.floor(Number(el("dlsBuyQuantity").value));
-
-  if (!Number.isFinite(q) || q < 1) q = 1;
-
-  el("dlsBuyQuantity").value = q;
-
-  el("dlsBuyTotal").textContent =
-    "Total à payer : " + formatHTG(selectedDlsPackage.price * q);
-}
-
-if (el("dlsBuyQuantity")) {
-  el("dlsBuyQuantity").oninput = calculateDlsTotal;
-}
-
-if (el("dlsChoosePackage")) {
-  el("dlsChoosePackage").onclick = () => {
-    if (!currentUser)
-      return msg("dlsChooseMessage", "Connectez-vous pour commander.");
-
-    if (!selectedDlsPackage) return;
-
-    const q = Math.max(
-      1,
-      Math.floor(Number(el("dlsBuyQuantity").value) || 1)
-    );
-
-    const total = selectedDlsPackage.price * q;
-
-    el("gamixOrderService").value = selectedDlsPackage.type;
-
-    el("gamixOrderPackage").value =
-      selectedDlsPackage.name + " x " + q +
-      " - Total : " + formatHTG(total);
-
-    el("gamixOrderDetails").value =
-      "Pakè : " + selectedDlsPackage.name +
-      "\nQuantité : " + q +
-      "\nPrix unitaire : " + formatHTG(selectedDlsPackage.price) +
-      "\nTotal : " + formatHTG(total);
-
-    msg(
-      "dlsChooseMessage",
-      "Pakè ajouté. Ajoutez la référence NatCash puis envoyez la commande."
-    );
-
-    el("gamixOrderService").scrollIntoView({
-      behavior: "smooth",
-      block: "center"
-    });
-  };
-}
-
-// =====================================
-// ADMIN PAKÈ DLS
-// =====================================
-
-if (el("dlsAdminSave")) {
-  el("dlsAdminSave").onclick = async () => {
-    if (!isAdmin)
-      return msg("dlsAdminMessage", "Accès administrateur refusé.");
-
-    const type = el("dlsAdminType").value;
-    const name = el("dlsAdminName").value.trim();
-    const amount = el("dlsAdminAmount").value.trim();
-    const priceText = el("dlsAdminPrice").value;
-    const price = Number(priceText);
-    const imageUrl = el("dlsAdminImage").value.trim();
-    const description = el("dlsAdminDescription").value.trim();
-
-    if (
-      !name ||
-      !amount ||
-      priceText === "" ||
-      !Number.isFinite(price) ||
-      price <= 0
-    ) {
-      return msg("dlsAdminMessage", "Entrez un nom, une quantité et un prix valide.");
-    }
-
-    if (!validUrl(imageUrl))
-      return msg("dlsAdminMessage", "Lien photo invalide.");
-
-    try {
-      await addDoc(collection(db, "dlsPackages"), {
-        type,
-        name,
-        amount,
-        price,
-        imageUrl,
-        description,
-        active: true,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp()
-      });
-
-      for (const id of [
-        "dlsAdminName",
-        "dlsAdminAmount",
-        "dlsAdminPrice",
-        "dlsAdminImage",
-        "dlsAdminDescription"
-      ]) {
-        el(id).value = "";
-      }
-
-      msg("dlsAdminMessage", "Pakè enregistré.");
-    } catch (e) {
-      msg("dlsAdminMessage", "Erreur : " + e.message);
-    }
-  };
-}
-
-async function editDlsPackage(item) {
-  if (!isAdmin) return;
-
-  const name = prompt("Nom du pakè :", item.name || "");
-  if (name === null || !name.trim()) return;
-
-  const amount = prompt("Quantité :", item.amount || "");
-  if (amount === null || !amount.trim()) return;
-
-  const priceText = prompt("Prix HTG :", String(item.price));
-
-  if (priceText === null) return;
-
-  const price = Number(priceText);
-
-  if (!Number.isFinite(price) || price <= 0)
-    return alert("Prix invalide.");
-
-  const imageUrl = prompt("Lien photo :", item.imageUrl || "");
-
-  if (imageUrl === null || !validUrl(imageUrl.trim()))
-    return alert("Lien invalide.");
-
-  const description = prompt("Description :", item.description || "");
-
-  if (description === null) return;
-
-  try {
-    await updateDoc(doc(db, "dlsPackages", item.id), {
-      name: name.trim(),
-      amount: amount.trim(),
-      price,
-      imageUrl: imageUrl.trim(),
-      description: description.trim(),
-      updatedAt: serverTimestamp()
-    });
-  } catch (e) {
-    alert(e.message);
-  }
-}
-
-async function toggleDlsPackage(item) {
-  if (!isAdmin) return;
-
-  try {
-    await updateDoc(doc(db, "dlsPackages", item.id), {
-      active: item.active === false,
-      updatedAt: serverTimestamp()
-    });
-  } catch (e) {
-    alert(e.message);
-  }
-}
-
-async function deleteDlsPackage(item) {
-  if (!isAdmin || !confirm("Effacer ce pakè ?")) return;
-
-  try {
-    await deleteDoc(doc(db, "dlsPackages", item.id));
-  } catch (e) {
-    alert(e.message);
-  }
-}
-
-function displayDlsAdminPackages() {
-  const c = el("dlsAdminPackageList");
-
-  if (!c || !isAdmin) return;
-
-  c.replaceChildren();
-
-  if (!dlsPackages.length) {
-    c.textContent = "Aucun pakè enregistré.";
-    return;
-  }
-
-  dlsPackages.forEach(x => {
-    const card = document.createElement("div");
-    card.className = "dls-card";
-
-    const h = document.createElement("h4");
-    h.textContent = x.name || "Pakè";
-
-    const p = document.createElement("p");
-    p.textContent =
-      (x.type || "") + " | " +
-      (x.amount || "") + " | " +
-      formatHTG(x.price);
-
-    const st = document.createElement("p");
-    st.textContent = x.active === false ? "Désactivé" : "Disponible";
-
-    const e = document.createElement("button");
-    e.textContent = "Modifier";
-    e.onclick = () => editDlsPackage(x);
-
-    const t = document.createElement("button");
-    t.textContent = x.active === false ? "Activer" : "Désactiver";
-    t.onclick = () => toggleDlsPackage(x);
-
-    const d = document.createElement("button");
-    d.textContent = "Supprimer";
-    d.onclick = () => deleteDlsPackage(x);
-
-    card.append(h, p, st, e, t, d);
-    c.append(card);
-  });
-}
+// ========================================
+// DLS : CHARGER LES OFFRES PUBLIQUES
+// ========================================
 
 function loadDlsPackages() {
-  safeStop(stopDlsPackages);
+  stopListener("packages");
 
   stopDlsPackages = onSnapshot(
     collection(db, "dlsPackages"),
-    s => {
-      dlsPackages = s.docs.map(d => ({
-        id: d.id,
-        ...d.data()
-      }));
+    snapshot => {
+      const container = el("dlsCustomerPackages");
+      const adminContainer = el("dlsAdminPackageList");
 
-      displayDlsCustomerPackages();
-      displayDlsAdminPackages();
+      if (container) container.replaceChildren();
+      if (adminContainer) adminContainer.replaceChildren();
+
+      const packages = snapshot.docs
+        .map(item => ({ id: item.id, ...item.data() }))
+        .filter(item => item.active !== false);
+
+      if (container && !packages.length) {
+        container.append(makeElement("p", "Aucune offre DLS disponible."));
+      }
+
+      packages.forEach(pack => {
+        if (container) {
+          const card = makeElement("div");
+          card.className = "card";
+
+          if (pack.imageUrl && validUrl(pack.imageUrl)) {
+            const image = makeElement("img");
+            image.src = pack.imageUrl;
+            image.alt = pack.name || "Offre DLS";
+            card.append(image);
+          }
+
+          card.append(makeElement("span", pack.type || "DLS"));
+          card.append(makeElement("h3", pack.name || "Offre DLS"));
+          card.append(makeElement("p", pack.description || ""));
+          card.append(makeElement("p", pack.amount || ""));
+          card.append(makeElement("p", formatHTG(pack.price)));
+
+          card.append(makeButton("Voir les détails", () => {
+            showDlsDetails(pack);
+          }));
+
+          container.append(card);
+        }
+      });
+
+      if (isAdmin() && adminContainer) {
+        snapshot.forEach(item => {
+          const pack = item.data();
+          const row = makeElement("div");
+          row.className = "panel";
+
+          row.append(makeElement("strong", pack.name || "Offre"));
+          row.append(makeElement("p", formatHTG(pack.price)));
+
+          row.append(makeButton("Modifier", async () => {
+            const newName = prompt("Nom :", pack.name || "");
+            if (newName === null || !newName.trim()) return;
+
+            const newPrice = prompt("Prix HTG :", pack.price || 0);
+            if (newPrice === null || !Number.isFinite(Number(newPrice))) return;
+
+            try {
+              await updateDoc(doc(db, "dlsPackages", item.id), {
+                name: newName.trim(),
+                price: Number(newPrice)
+              });
+            } catch (error) {
+              alert(error.message);
+            }
+          }));
+
+          row.append(makeButton("Désactiver / Activer", async () => {
+            try {
+              await updateDoc(doc(db, "dlsPackages", item.id), {
+                active: pack.active === false
+              });
+            } catch (error) {
+              alert(error.message);
+            }
+          }));
+
+          row.append(makeButton("Supprimer", async () => {
+            if (!confirm("Supprimer cette offre ?")) return;
+
+            try {
+              await deleteDoc(doc(db, "dlsPackages", item.id));
+            } catch (error) {
+              alert(error.message);
+            }
+          }));
+
+          adminContainer.append(row);
+        });
+      }
     },
-    e => {
-      msg("dlsCustomerPackages", "Erreur : " + e.message);
-    }
+    error => console.error("Erreur DLS :", error)
   );
 }
 
-// =====================================
-// KÒMAND KLIYAN
-// =====================================
+// ========================================
+// DLS : DÉTAILS ET CALCUL AUTOMATIQUE
+// ========================================
 
-if (el("gamixSendOrder")) {
-  el("gamixSendOrder").onclick = async () => {
-    if (!currentUser)
-      return msg("gamixOrderMessage", "Connectez-vous d'abord.");
+function showDlsDetails(pack) {
+  selectedDlsPackage = pack;
 
-    const service = el("gamixOrderService").value;
-    const packageDetails = el("gamixOrderPackage").value.trim();
-    const details = el("gamixOrderDetails").value.trim();
-    const reference = el("gamixOrderReference").value.trim();
+  if (el("dlsDetailImage")) {
+    el("dlsDetailImage").src =
+      pack.imageUrl && validUrl(pack.imageUrl) ? pack.imageUrl : "";
+  }
 
-    if (!service || !packageDetails || !details || !reference)
-      return msg("gamixOrderMessage", "Veuillez remplir tous les champs.");
+  el("dlsDetailName").textContent = pack.name || "";
+  el("dlsDetailDescription").textContent = pack.description || "";
+  el("dlsDetailAmount").textContent = pack.amount || "";
+  el("dlsDetailPrice").textContent = formatHTG(pack.price);
 
-    const b = el("gamixSendOrder");
-    b.disabled = true;
+  if (el("dlsBuyQuantity")) el("dlsBuyQuantity").value = "1";
 
-    try {
-      await addDoc(collection(db, "orders"), {
-        userId: currentUser.uid,
-        email: currentUser.email || "",
-        service,
-        packageDetails,
-        details,
-        transactionReference: reference,
-        status: "pending",
-        createdAt: serverTimestamp()
-      });
+  updateDlsTotal();
 
-      el("gamixOrderService").value = "";
-      el("gamixOrderPackage").value = "";
-      el("gamixOrderDetails").value = "";
-      el("gamixOrderReference").value = "";
-
-      msg(
-        "gamixOrderMessage",
-        "Commande envoyée. En attente de vérification."
-      );
-    } catch (e) {
-      msg("gamixOrderMessage", "Erreur : " + e.message);
-    } finally {
-      b.disabled = false;
-    }
-  };
+  show(el("dlsPackageDetails"));
+  el("dlsPackageDetails")?.scrollIntoView({ behavior: "smooth" });
 }
 
-// =====================================
+function updateDlsTotal() {
+  if (!selectedDlsPackage) return;
+
+  const quantity = Math.max(1, Number(value("dlsBuyQuantity")) || 1);
+  const total = Number(selectedDlsPackage.price || 0) * quantity;
+
+  if (el("dlsBuyTotal")) {
+    el("dlsBuyTotal").textContent = formatHTG(total);
+  }
+}
+
+el("dlsBuyQuantity")?.addEventListener("input", updateDlsTotal);
+
+el("dlsChoosePackage")?.addEventListener("click", () => {
+  if (!selectedDlsPackage) return;
+
+  if (!currentUser) {
+    message("dlsChooseMessage", "Connectez-vous avant de commander.", "error");
+    el("compte")?.scrollIntoView({ behavior: "smooth" });
+    return;
+  }
+
+  const quantity = Math.max(1, Number(value("dlsBuyQuantity")) || 1);
+
+  if (el("gamixOrderPackage")) {
+    el("gamixOrderPackage").value =
+      "DLS " + (selectedDlsPackage.type || "") + " - " +
+      (selectedDlsPackage.name || "");
+  }
+
+  if (el("gamixOrderDetails")) {
+    el("gamixOrderDetails").value =
+      "Offre : " + selectedDlsPackage.name +
+      "\nType : " + selectedDlsPackage.type +
+      "\nQuantité : " + quantity +
+      "\nPrix unitaire : " + formatHTG(selectedDlsPackage.price) +
+      "\nTotal : " + formatHTG(Number(selectedDlsPackage.price) * quantity);
+  }
+
+  message("dlsChooseMessage", "Offre sélectionnée. Envoyez votre commande ci-dessous.", "success");
+
+  el("commande")?.scrollIntoView({ behavior: "smooth" });
+});
+
+// ========================================
+// ADMIN : AJOUTER UNE OFFRE DLS
+// ========================================
+
+el("dlsAdminSave")?.addEventListener("click", async () => {
+  if (!isAdmin()) return;
+
+  const type = value("dlsAdminType");
+  const name = value("dlsAdminName");
+  const amount = value("dlsAdminAmount");
+  const price = Number(value("dlsAdminPrice"));
+  const imageUrl = value("dlsAdminImage");
+  const description = value("dlsAdminDescription");
+
+  if (!name || !amount || !Number.isFinite(price) || price < 0) {
+    message("dlsAdminMessage", "Remplissez tous les champs nécessaires.", "error");
+    return;
+  }
+
+  if (imageUrl && !validUrl(imageUrl)) {
+    message("dlsAdminMessage", "L'image doit avoir une adresse HTTPS valide.", "error");
+    return;
+  }
+
+  try {
+    await addDoc(collection(db, "dlsPackages"), {
+      type,
+      name,
+      amount,
+      price,
+      imageUrl,
+      description,
+      active: true,
+      createdAt: serverTimestamp()
+    });
+
+    el("dlsAdminName").value = "";
+    el("dlsAdminAmount").value = "";
+    el("dlsAdminPrice").value = "";
+    el("dlsAdminImage").value = "";
+    el("dlsAdminDescription").value = "";
+
+    message("dlsAdminMessage", "Offre DLS enregistrée.", "success");
+
+  } catch (error) {
+    console.error(error);
+    message("dlsAdminMessage", error.message, "error");
+  }
+});
+
+// ========================================
+// COMMANDES CLIENTS
+// ========================================
+
+el("gamixSendOrder")?.addEventListener("click", async () => {
+  if (!currentUser) {
+    message("gamixOrderMessage", "Connectez-vous avant de commander.", "error");
+    el("compte")?.scrollIntoView({ behavior: "smooth" });
+    return;
+  }
+
+  const service = value("gamixOrderPackage");
+  const details = value("gamixOrderDetails");
+  const transactionReference = value("gamixOrderReference");
+
+  if (!service || !details) {
+    message("gamixOrderMessage", "Choisissez un service et écrivez les détails.", "error");
+    return;
+  }
+
+  try {
+    message("gamixOrderMessage", "Envoi de votre commande...");
+
+    await addDoc(collection(db, "orders"), {
+      userId: currentUser.uid,
+      email: currentUser.email || "",
+      service,
+      packageDetails: service,
+      details,
+      transactionReference,
+      status: "pending",
+      createdAt: serverTimestamp()
+    });
+
+    el("gamixOrderDetails").value = "";
+    el("gamixOrderReference").value = "";
+
+    message(
+      "gamixOrderMessage",
+      "Commande envoyée. Patientez pendant la vérification par GAMIX.",
+      "success"
+    );
+
+  } catch (error) {
+    console.error(error);
+    message("gamixOrderMessage", error.message, "error");
+  }
+});
+
+// ========================================
 // MES COMMANDES
-// =====================================
+// ========================================
 
-function loadMyOrders(user) {
-  const c = el("gamixMyOrders");
-  if (!c) return;
+function loadMyOrders() {
+  if (!currentUser) return;
 
-  safeStop(stopMyOrders);
+  stopListener("orders");
+
+  const ordersQuery = query(
+    collection(db, "orders"),
+    orderBy("createdAt", "desc")
+  );
 
   stopMyOrders = onSnapshot(
-    query(
-      collection(db, "orders"),
-      where("userId", "==", user.uid)
-    ),
-    s => {
-      c.replaceChildren();
+    ordersQuery,
+    snapshot => {
+      const container = el("gamixMyOrders");
+      if (!container) return;
 
-      if (s.empty) {
-        c.textContent = "Aucune commande pour le moment.";
+      container.replaceChildren();
+
+      const orders = snapshot.docs.filter(
+        item => item.data().userId === currentUser.uid
+      );
+
+      if (!orders.length) {
+        container.append(makeElement("p", "Vous n'avez pas encore de commande."));
         return;
       }
 
-      s.forEach(d => {
-        const x = d.data();
-        const card = document.createElement("div");
-        card.className = "order-card";
+      orders.forEach(item => {
+        const order = item.data();
+        const card = makeElement("div");
+        card.className = "panel";
 
-        const h = document.createElement("h4");
-        h.textContent = x.service || "Commande";
+        card.append(makeElement("strong", order.service || "Commande"));
+        card.append(makeElement("p", order.details || ""));
+        card.append(makeElement("p", "Statut : " + (order.status || "pending")));
+        card.append(makeElement("p", getDateText(order)));
 
-        const p = document.createElement("p");
-        p.style.whiteSpace = "pre-line";
-        p.textContent =
-          "Pakè : " + (x.packageDetails || "") +
-          "\nDétails : " + (x.details || "");
-
-        const st = document.createElement("p");
-        st.textContent =
-          x.status === "approved" ? "Commande acceptée" :
-          x.status === "rejected" ? "Commande refusée" :
-          "En attente de vérification";
-
-        card.append(h, p, st);
-        c.append(card);
+        container.append(card);
       });
     },
-    e => {
-      c.textContent = "Erreur : " + e.message;
+    error => {
+      console.error("Mes commandes :", error);
     }
   );
 }
 
-// =====================================
-// ADMIN COMMANDES
-// =====================================
+// ========================================
+// ADMIN : COMMANDES
+// ========================================
 
-function loadAdminOrders(user) {
-  const c = el("gamixAdminOrders");
+function loadAdminOrders() {
+  if (!isAdmin()) return;
 
-  if (!c || !user || user.uid !== ADMIN_UID) return;
-
-  safeStop(stopAdminOrders);
+  stopListener("adminOrders");
 
   stopAdminOrders = onSnapshot(
     collection(db, "orders"),
-    s => {
-      c.replaceChildren();
+    snapshot => {
+      const container = el("gamixAdminOrders");
+      if (!container) return;
 
-      if (s.empty) {
-        c.textContent = "Aucune commande reçue.";
+      container.replaceChildren();
+
+      if (snapshot.empty) {
+        container.append(makeElement("p", "Aucune commande."));
         return;
       }
 
-      s.forEach(d => {
-        const x = d.data();
-        const card = document.createElement("div");
-        card.className = "order-card";
+      snapshot.forEach(item => {
+        const order = item.data();
+        const card = makeElement("div");
+        card.className = "panel";
 
-        const h = document.createElement("h4");
-        h.textContent = x.service || "Commande";
+        card.append(makeElement("strong", order.service || "Commande"));
+        card.append(makeElement("p", "Client : " + (order.email || order.userId || "")));
+        card.append(makeElement("p", order.details || ""));
+        card.append(makeElement("p", "Référence : " + (order.transactionReference || "Aucune")));
+        card.append(makeElement("p", "Statut : " + (order.status || "pending")));
 
-        const p = document.createElement("p");
-        p.style.whiteSpace = "pre-line";
-        p.textContent =
-          "Client : " + (x.email || "") +
-          "\nPakè : " + (x.packageDetails || "") +
-          "\nDétails : " + (x.details || "") +
-          "\nRéférence NatCash : " + (x.transactionReference || "") +
-          "\nStatut : " + (x.status || "pending");
+        card.append(makeButton("Accepter", async () => {
+          try {
+            await updateDoc(doc(db, "orders", item.id), {
+              status: "approved"
+            });
+          } catch (error) {
+            alert(error.message);
+          }
+        }));
 
-        card.append(h, p);
+        card.append(makeButton("Refuser", async () => {
+          try {
+            await updateDoc(doc(db, "orders", item.id), {
+              status: "rejected"
+            });
+          } catch (error) {
+            alert(error.message);
+          }
+        }));
 
-        if (x.status === "pending") {
-          const a = document.createElement("button");
-          a.textContent = "Accepter";
-
-          a.onclick = async () => {
-            if (!confirm("Paiement vérifié et commande traitée ?")) return;
-
-            try {
-              await updateDoc(doc(db, "orders", d.id), {
-                status: "approved",
-                reviewedAt: serverTimestamp()
-              });
-            } catch (e) {
-              alert(e.message);
-            }
-          };
-
-          const r = document.createElement("button");
-          r.textContent = "Refuser";
-
-          r.onclick = async () => {
-            if (!confirm("Refuser cette commande ?")) return;
-
-            try {
-              await updateDoc(doc(db, "orders", d.id), {
-                status: "rejected",
-                reviewedAt: serverTimestamp()
-              });
-            } catch (e) {
-              alert(e.message);
-            }
-          };
-
-          card.append(a, r);
-        }
-
-        c.append(card);
+        container.append(card);
       });
     },
-    e => {
-      c.textContent = "Erreur : " + e.message;
-    }
+    error => console.error("Commandes admin :", error)
   );
 }
 
-// =====================================
-// ADMIN CLIENTS ET VENDEURS
-// =====================================
+// ========================================
+// DLS LEAGUE : INSCRIPTION
+// ========================================
 
-function loadAdminUsers() {
-  const c = el("adminUsersList");
+el("registerLeague")?.addEventListener("click", async () => {
+  if (!currentUser) {
+    message("leagueMessage", "Connectez-vous avant l'inscription.", "error");
+    el("compte")?.scrollIntoView({ behavior: "smooth" });
+    return;
+  }
 
-  if (!c || !isAdmin) return;
+  const teamName = value("teamName");
+  const captainName = value("captainName");
+  const dlsId = value("dlsId");
+  const paymentMethod = value("paymentMethod");
+  const payerPhone = value("payerPhone");
+  const transactionReference = value("transactionReference");
 
-  safeStop(stopUsers);
+  if (!teamName || !captainName || !dlsId) {
+    message("leagueMessage", "Remplissez le nom de l'équipe, le capitaine et l'identifiant DLS.", "error");
+    return;
+  }
 
-  stopUsers = onSnapshot(
-    collection(db, "users"),
-    s => {
-      c.replaceChildren();
+  try {
+    message("leagueMessage", "Envoi de l'inscription...");
 
-      if (s.empty) {
-        c.textContent = "Aucun compte.";
+    await addDoc(collection(db, "leagueRegistrations"), {
+      teamName,
+      captainName,
+      dlsId,
+      paymentMethod,
+      payerPhone,
+      transactionReference,
+      amount: REGISTRATION_FEE,
+      userId: currentUser.uid,
+      status: "pending",
+      createdAt: serverTimestamp()
+    });
+
+    el("teamName").value = "";
+    el("captainName").value = "";
+    el("dlsId").value = "";
+    el("payerPhone").value = "";
+    el("transactionReference").value = "";
+
+    message(
+      "leagueMessage",
+      "Inscription envoyée. Attendez la vérification de votre paiement par GAMIX.",
+      "success"
+    );
+
+  } catch (error) {
+    console.error(error);
+    message("leagueMessage", error.message, "error");
+  }
+});
+
+// ========================================
+// ÉQUIPES VALIDÉES PUBLIQUEMENT
+// ========================================
+
+function loadApprovedTeams() {
+  stopListener("teams");
+
+  stopApprovedTeams = onSnapshot(
+    collection(db, "approvedTeams"),
+    snapshot => {
+      const container = el("approvedTeamsList");
+      if (!container) return;
+
+      container.replaceChildren();
+
+      if (snapshot.empty) {
+        container.append(makeElement("p", "Aucune équipe validée pour le moment."));
         return;
       }
 
-      s.forEach(d => {
-        const u = d.data();
-        const card = document.createElement("div");
-        card.className = "admin-card";
+      snapshot.forEach(item => {
+        const team = item.data();
+        const card = makeElement("div");
+        card.className = "panel";
 
-        const title = document.createElement("strong");
-        title.textContent =
-          (u.name || "Client") + " — " + (u.email || "");
+        card.append(makeElement("strong", team.teamName || "Équipe"));
+        card.append(makeElement("p", "Capitaine : " + (team.captainName || "")));
 
-        const role = document.createElement("p");
-        role.textContent = "Rôle actuel : " + (u.role || "buyer");
+        container.append(card);
+      });
 
-        const select = document.createElement("select");
+      if (currentUser) {
+        const join = el("joinGroupArea");
+        if (join) {
+          join.replaceChildren(
+            makeElement("p", "Vous pouvez rejoindre le groupe WhatsApp de la League :")
+          );
 
-        [["buyer", "Client"], ["seller", "Vendeur"]].forEach(([v, t]) => {
-          const o = document.createElement("option");
-          o.value = v;
-          o.textContent = t;
-          select.append(o);
-        });
+          const link = makeElement("a", "Rejoindre le groupe WhatsApp");
+          link.href = WHATSAPP_GROUP;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.className = "btn";
 
-        select.value = u.role === "seller" ? "seller" : "buyer";
+          join.append(link);
+        }
+      }
+    },
+    error => console.error("Équipes validées :", error)
+  );
+}
 
-        const b = document.createElement("button");
-        b.textContent = "Enregistrer le rôle";
+// ========================================
+// ADMIN : INSCRIPTIONS LEAGUE
+// ========================================
 
-        b.onclick = async () => {
-          if (d.id === ADMIN_UID)
-            return alert("Le rôle administrateur principal ne peut pas être modifié ici.");
+function loadAdminRegistrations() {
+  if (!isAdmin()) return;
 
+  stopListener("registrations");
+
+  stopAdminRegistrations = onSnapshot(
+    collection(db, "leagueRegistrations"),
+    snapshot => {
+      const container = el("adminRegistrations");
+      if (!container) return;
+
+      container.replaceChildren();
+
+      if (snapshot.empty) {
+        container.append(makeElement("p", "Aucune inscription."));
+        return;
+      }
+
+      snapshot.forEach(item => {
+        const registration = item.data();
+        const card = makeElement("div");
+        card.className = "panel";
+
+        card.append(makeElement("strong", registration.teamName || "Équipe"));
+        card.append(makeElement("p", "Capitaine : " + (registration.captainName || "")));
+        card.append(makeElement("p", "Identifiant DLS : " + (registration.dlsId || "")));
+        card.append(makeElement("p", "Paiement : " + (registration.paymentMethod || "")));
+        card.append(makeElement("p", "Téléphone : " + (registration.payerPhone || "")));
+        card.append(makeElement("p", "Référence : " + (registration.transactionReference || "")));
+        card.append(makeElement("p", "Statut : " + (registration.status || "pending")));
+
+        card.append(makeButton("Valider l'équipe", async () => {
           try {
-            await updateDoc(doc(db, "users", d.id), {
-              role: select.value,
-              roleUpdatedAt: serverTimestamp()
+            await setDoc(doc(db, "approvedTeams", item.id), {
+              teamName: registration.teamName,
+              captainName: registration.captainName,
+              userId: registration.userId,
+              approvedAt: serverTimestamp()
             });
 
-            alert("Rôle mis à jour.");
-          } catch (e) {
-            alert("Erreur : " + e.message);
-          }
-        };
+            await updateDoc(
+              doc(db, "leagueRegistrations", item.id),
+              { status: "approved" }
+            );
 
-        card.append(title, role, select, b);
-        c.append(card);
+            alert("Équipe validée.");
+
+          } catch (error) {
+            console.error(error);
+            alert(error.message);
+          }
+        }));
+
+        card.append(makeButton("Refuser", async () => {
+          try {
+            await updateDoc(
+              doc(db, "leagueRegistrations", item.id),
+              { status: "rejected" }
+            );
+          } catch (error) {
+            alert(error.message);
+          }
+        }));
+
+        container.append(card);
       });
     },
-    e => {
-      c.textContent = "Erreur : " + e.message;
-    }
+    error => console.error("Inscriptions admin :", error)
   );
 }
 
-// =====================================
-// AUTHENTIFICATION ET CHARGEMENT
-// =====================================
+// ========================================
+// ADMIN : GESTION DES UTILISATEURS
+// ========================================
+
+function loadAdminUsers() {
+  if (!isAdmin()) return;
+
+  stopListener("users");
+
+  stopAdminUsers = onSnapshot(
+    collection(db, "users"),
+    snapshot => {
+      const container = el("adminUsersList");
+      if (!container) return;
+
+      container.replaceChildren();
+
+      snapshot.forEach(item => {
+        const user = item.data();
+        const row = makeElement("div");
+        row.className = "panel";
+
+        row.append(makeElement("strong", user.name || "Utilisateur"));
+        row.append(makeElement("p", user.email || ""));
+        row.append(makeElement("p", "Rôle : " + (user.role || "buyer")));
+
+        if (item.id !== ADMIN_UID) {
+          row.append(makeButton("Définir acheteur", async () => {
+            try {
+              await updateDoc(doc(db, "users", item.id), {
+                role: "buyer"
+              });
+            } catch (error) {
+              alert(error.message);
+            }
+          }));
+
+          row.append(makeButton("Définir vendeur", async () => {
+            try {
+              await updateDoc(doc(db, "users", item.id), {
+                role: "seller"
+              });
+            } catch (error) {
+              alert(error.message);
+            }
+          }));
+        } else {
+          row.append(makeElement("p", "Administrateur principal"));
+        }
+
+        container.append(row);
+      });
+    },
+    error => console.error("Utilisateurs admin :", error)
+  );
+}
+
+// ========================================
+// ÉTAT DE CONNEXION
+// ========================================
 
 onAuthStateChanged(auth, async user => {
   currentUser = user;
-  currentRole = null;
-  isAdmin = !!user && user.uid === ADMIN_UID;
+  currentUserData = null;
 
-  [
-    stopProducts,
-    stopRegistrations,
-    stopMyRegistration,
-    stopMyOrders,
-    stopAdminOrders,
-    stopDlsPackages,
-    stopUsers
-  ].forEach(safeStop);
+  clearPrivateListeners();
 
-  stopProducts = null;
-  stopRegistrations = null;
-  stopMyRegistration = null;
-  stopMyOrders = null;
-  stopAdminOrders = null;
-  stopDlsPackages = null;
-  stopUsers = null;
+  show(el("auth-form"), !user);
+  show(el("user-panel"), !!user);
+  show(el("admin-area"), !!user && isAdmin());
 
-  if (el("auth-form"))
-    el("auth-form").classList.toggle("hidden", !!user);
-
-  if (el("user-panel"))
-    el("user-panel").classList.toggle("hidden", !user);
-
-  if (el("admin-area"))
-    el("admin-area").classList.toggle("hidden", !isAdmin);
-
-  if (user) {
-    if (el("welcome")) {
-      el("welcome").textContent =
-        "Bienvenue " + (user.displayName || user.email || "");
+  if (!user) {
+    if (el("welcome")) el("welcome").textContent = "Bienvenue";
+    if (el("joinGroupArea")) el("joinGroupArea").replaceChildren();
+    if (el("gamixMyOrders")) {
+      el("gamixMyOrders").textContent = "Connectez-vous pour consulter vos commandes.";
     }
-
-    try {
-      const profile = await getDoc(doc(db, "users", user.uid));
-
-      if (profile.exists()) {
-        currentRole = profile.data().role || "buyer";
-      } else if (isAdmin) {
-        await setDoc(
-          doc(db, "users", user.uid),
-          {
-            name: user.displayName || "Administrateur",
-            email: user.email || "",
-            role: "admin",
-            createdAt: serverTimestamp()
-          },
-          { merge: true }
-        );
-
-        currentRole = "admin";
-      }
-
-      await loadPublicPaymentNumber();
-
-      watchMyLeagueRegistration(user);
-      loadMyOrders(user);
-      loadDlsPackages();
-
-      if (isAdmin) {
-        await loadPaymentNumbers();
-        await loadSiteAppearance();
-
-        displayAdminRegistrations();
-        loadAdminOrders(user);
-        displayDlsAdminPackages();
-        loadAdminUsers();
-      }
-    } catch (e) {
-      msg("accountMessage", "Erreur de chargement : " + e.message);
-      console.error("Erreur Firebase :", e);
-    }
-  } else {
-    if (el("joinGroupArea")) el("joinGroupArea").hidden = true;
-
-    if (el("approvedTeamsList"))
-      el("approvedTeamsList").textContent =
-        "Connectez-vous pour voir les informations.";
-
-    if (el("gamixMyOrders"))
-      el("gamixMyOrders").textContent =
-        "Connectez-vous pour voir vos commandes.";
-
-    if (el("dlsCustomerPackages"))
-      el("dlsCustomerPackages").textContent =
-        "Connectez-vous pour voir les paquets.";
-
-    if (el("adminRegistrations"))
-      el("adminRegistrations").textContent = "";
-
-    if (el("adminUsersList"))
-      el("adminUsersList").textContent = "";
+    return;
   }
 
-  displayProducts();
-  displayApprovedTeams();
+  try {
+    const userReference = doc(db, "users", user.uid);
+    const userSnapshot = await getDoc(userReference);
+
+    if (userSnapshot.exists()) {
+      currentUserData = userSnapshot.data();
+    }
+
+    const name =
+      currentUserData?.name ||
+      user.email ||
+      "Client GAMIX";
+
+    if (el("welcome")) {
+      el("welcome").textContent = "Bienvenue " + name;
+    }
+
+    loadMyOrders();
+
+    if (isAdmin()) {
+      show(el("admin-area"), true);
+      loadAdminUsers();
+      loadAdminOrders();
+      loadAdminRegistrations();
+      loadAdminProducts();
+    } else {
+      show(el("admin-area"), false);
+    }
+
+    loadApprovedTeams();
+
+  } catch (error) {
+    console.error("Erreur compte :", error);
+  }
 });
 
+// ========================================
+// DÉMARRAGE GAMIX
+// ========================================
+
 loadSiteAppearance();
+loadPaymentSettings();
+displayProducts();
+loadDlsPackages();
+loadApprovedTeams();
+
+console.log("GAMIX app.js chargé.");
