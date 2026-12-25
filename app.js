@@ -1,4 +1,3 @@
-
 import { auth, db } from "./firebase.js";
 
 import {
@@ -20,6 +19,7 @@ import {
   deleteDoc,
   onSnapshot,
   query,
+  where,
   orderBy,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
@@ -46,6 +46,11 @@ let stopMyOrders = null;
 let stopAdminUsers = null;
 let stopAdminOrders = null;
 let stopAdminRegistrations = null;
+let stopMonthlyWinners = null;
+
+let allAdminOrders = [];
+let allAdminUsers = [];
+let monthlyTopCalculated = [];
 
 // ========================================
 // OUTILS
@@ -84,55 +89,9 @@ function validUrl(url) {
   }
 }
 
-function stopListener(name) {
-  if (name === "products" && stopProducts) {
-    stopProducts();
-    stopProducts = null;
-  }
-
-  if (name === "packages" && stopDlsPackages) {
-    stopDlsPackages();
-    stopDlsPackages = null;
-  }
-
-  if (name === "teams" && stopApprovedTeams) {
-    stopApprovedTeams();
-    stopApprovedTeams = null;
-  }
-
-  if (name === "payments" && stopPaymentSettings) {
-    stopPaymentSettings();
-    stopPaymentSettings = null;
-  }
-
-  if (name === "orders" && stopMyOrders) {
-    stopMyOrders();
-    stopMyOrders = null;
-  }
-
-  if (name === "users" && stopAdminUsers) {
-    stopAdminUsers();
-    stopAdminUsers = null;
-  }
-
-  if (name === "adminOrders" && stopAdminOrders) {
-    stopAdminOrders();
-    stopAdminOrders = null;
-  }
-
-  if (name === "registrations" && stopAdminRegistrations) {
-    stopAdminRegistrations();
-    stopAdminRegistrations = null;
-  }
-}
-
-function clearPrivateListeners() {
-  [
-    "orders",
-    "users",
-    "adminOrders",
-    "registrations"
-  ].forEach(stopListener);
+function show(element, visible = true) {
+  if (!element) return;
+  element.classList.toggle("hidden", !visible);
 }
 
 function makeElement(tag, text = "") {
@@ -148,20 +107,151 @@ function makeButton(text, callback) {
   return button;
 }
 
-function show(element, visible = true) {
-  if (!element) return;
-  element.classList.toggle("hidden", !visible);
-}
+function getDateText(data, field = "createdAt") {
+  const dateValue = data?.[field];
 
-function getDateText(data) {
-  if (!data?.createdAt) return "";
-
-  if (data.createdAt.toDate) {
-    return data.createdAt.toDate().toLocaleString("fr-FR");
+  if (dateValue?.toDate) {
+    return dateValue.toDate().toLocaleString("fr-FR");
   }
 
   return "";
 }
+
+function getTimestampDate(timestamp) {
+  if (!timestamp) return null;
+  if (timestamp.toDate) return timestamp.toDate();
+  if (timestamp instanceof Date) return timestamp;
+  return null;
+}
+
+function stopListener(name) {
+  const listeners = {
+    products: "stopProducts",
+    packages: "stopDlsPackages",
+    teams: "stopApprovedTeams",
+    payments: "stopPaymentSettings",
+    orders: "stopMyOrders",
+    users: "stopAdminUsers",
+    adminOrders: "stopAdminOrders",
+    registrations: "stopAdminRegistrations",
+    winners: "stopMonthlyWinners"
+  };
+
+  const variable = listeners[name];
+  if (variable && typeof window !== "undefined") {
+    // Les abonnements sont arrêtés explicitement ci-dessous.
+  }
+
+  if (name === "products" && stopProducts) {
+    stopProducts();
+    stopProducts = null;
+  }
+  if (name === "packages" && stopDlsPackages) {
+    stopDlsPackages();
+    stopDlsPackages = null;
+  }
+  if (name === "teams" && stopApprovedTeams) {
+    stopApprovedTeams();
+    stopApprovedTeams = null;
+  }
+  if (name === "payments" && stopPaymentSettings) {
+    stopPaymentSettings();
+    stopPaymentSettings = null;
+  }
+  if (name === "orders" && stopMyOrders) {
+    stopMyOrders();
+    stopMyOrders = null;
+  }
+  if (name === "users" && stopAdminUsers) {
+    stopAdminUsers();
+    stopAdminUsers = null;
+  }
+  if (name === "adminOrders" && stopAdminOrders) {
+    stopAdminOrders();
+    stopAdminOrders = null;
+  }
+  if (name === "registrations" && stopAdminRegistrations) {
+    stopAdminRegistrations();
+    stopAdminRegistrations = null;
+  }
+  if (name === "winners" && stopMonthlyWinners) {
+    stopMonthlyWinners();
+    stopMonthlyWinners = null;
+  }
+}
+
+function clearPrivateListeners() {
+  [
+    "orders",
+    "users",
+    "adminOrders",
+    "registrations",
+    "winners"
+  ].forEach(stopListener);
+
+  allAdminOrders = [];
+  allAdminUsers = [];
+}
+
+// ========================================
+// ID JOUEUR SELON LE JEU
+// ========================================
+
+function getGameIdLabel(service) {
+  const selected = (service || "").toLowerCase();
+
+  if (selected.includes("dls") || selected.includes("dream league")) {
+    return "ID joueur DLS *";
+  }
+  if (selected.includes("free fire")) {
+    return "Player ID Free Fire *";
+  }
+  if (selected.includes("fc mobile")) {
+    return "UID FC Mobile *";
+  }
+  if (selected.includes("efootball")) {
+    return "User ID eFootball *";
+  }
+  if (selected.includes("pubg")) {
+    return "Player ID PUBG Mobile *";
+  }
+  if (
+    selected.includes("call of duty") ||
+    selected.includes("cod mobile")
+  ) {
+    return "UID Call of Duty Mobile *";
+  }
+  if (selected.includes("autre jeu")) {
+    return "ID joueur *";
+  }
+
+  return "";
+}
+
+function updatePlayerIdField() {
+  const service = value("gamixOrderPackage");
+  const label = getGameIdLabel(service);
+  const field = el("gamixPlayerIdField");
+  const input = el("gamixPlayerId");
+  const labelElement = el("gamixPlayerIdLabel");
+
+  if (!field || !input) return;
+
+  if (label) {
+    show(field, true);
+    if (labelElement) labelElement.textContent = label;
+    input.required = true;
+  } else {
+    show(field, false);
+    input.required = false;
+    input.value = "";
+  }
+}
+
+el("gamixOrderPackage")?.addEventListener(
+  "change",
+  updatePlayerIdField
+);
 
 // ========================================
 // MOT DE PASSE : AFFICHER / CACHER
@@ -195,7 +285,11 @@ el("register")?.addEventListener("click", async () => {
   }
 
   if (password.length < 6) {
-    message("accountMessage", "Le mot de passe doit contenir au moins 6 caractères.", "error");
+    message(
+      "accountMessage",
+      "Le mot de passe doit contenir au moins 6 caractères.",
+      "error"
+    );
     return;
   }
 
@@ -216,7 +310,6 @@ el("register")?.addEventListener("click", async () => {
     });
 
     message("accountMessage", "Compte créé avec succès !", "success");
-
   } catch (error) {
     console.error(error);
     message("accountMessage", error.message, "error");
@@ -232,7 +325,11 @@ el("login")?.addEventListener("click", async () => {
   const password = value("loginPassword");
 
   if (!email || !password) {
-    message("accountMessage", "Entrez votre email et votre mot de passe.", "error");
+    message(
+      "accountMessage",
+      "Entrez votre email et votre mot de passe.",
+      "error"
+    );
     return;
   }
 
@@ -242,10 +339,13 @@ el("login")?.addEventListener("click", async () => {
     await signInWithEmailAndPassword(auth, email, password);
 
     message("accountMessage", "Connexion réussie.", "success");
-
   } catch (error) {
     console.error(error);
-    message("accountMessage", "Connexion impossible : " + error.message, "error");
+    message(
+      "accountMessage",
+      "Connexion impossible : " + error.message,
+      "error"
+    );
   }
 });
 
@@ -257,13 +357,21 @@ el("reset")?.addEventListener("click", async () => {
   const email = value("loginEmail") || value("email");
 
   if (!email) {
-    message("accountMessage", "Entrez votre email pour recevoir le lien.", "error");
+    message(
+      "accountMessage",
+      "Entrez votre email pour recevoir le lien.",
+      "error"
+    );
     return;
   }
 
   try {
     await sendPasswordResetEmail(auth, email);
-    message("accountMessage", "Lien de réinitialisation envoyé par email.", "success");
+    message(
+      "accountMessage",
+      "Lien de réinitialisation envoyé par email.",
+      "success"
+    );
   } catch (error) {
     console.error(error);
     message("accountMessage", error.message, "error");
@@ -299,15 +407,12 @@ async function loadSiteAppearance() {
     if (settings.bgColor) {
       document.documentElement.style.setProperty("--bg", settings.bgColor);
     }
-
     if (settings.cardColor) {
       document.documentElement.style.setProperty("--card", settings.cardColor);
     }
-
     if (settings.buttonColor) {
       document.documentElement.style.setProperty("--blue", settings.buttonColor);
     }
-
     if (settings.textColor) {
       document.documentElement.style.setProperty("--text", settings.textColor);
     }
@@ -315,7 +420,7 @@ async function loadSiteAppearance() {
     if (settings.logoUrl && validUrl(settings.logoUrl)) {
       const area = el("siteLogoArea");
       if (area) {
-        const image = document.createElement("img");
+        const image = makeElement("img");
         image.src = settings.logoUrl;
         image.alt = "Logo GAMIX";
         image.style.maxWidth = "180px";
@@ -329,7 +434,6 @@ async function loadSiteAppearance() {
     if (el("siteCardColor")) el("siteCardColor").value = settings.cardColor || "#102448";
     if (el("siteButtonColor")) el("siteButtonColor").value = settings.buttonColor || "#1677ff";
     if (el("siteTextColor")) el("siteTextColor").value = settings.textColor || "#f4f7ff";
-
   } catch (error) {
     console.error("Erreur apparence :", error);
   }
@@ -341,7 +445,11 @@ el("saveSiteAppearance")?.addEventListener("click", async () => {
   const logoUrl = value("siteLogoUrl");
 
   if (logoUrl && !validUrl(logoUrl)) {
-    message("siteAppearanceMessage", "L'adresse du logo doit commencer par https://", "error");
+    message(
+      "siteAppearanceMessage",
+      "L'adresse du logo doit commencer par https://",
+      "error"
+    );
     return;
   }
 
@@ -355,9 +463,7 @@ el("saveSiteAppearance")?.addEventListener("click", async () => {
     });
 
     await loadSiteAppearance();
-
     message("siteAppearanceMessage", "Apparence enregistrée.", "success");
-
   } catch (error) {
     console.error(error);
     message("siteAppearanceMessage", error.message, "error");
@@ -379,11 +485,9 @@ function loadPaymentSettings() {
       if (el("publicNatCash")) {
         el("publicNatCash").textContent = data.natcash || "Non disponible";
       }
-
       if (el("adminNatCash")) {
         el("adminNatCash").value = data.natcash || "";
       }
-
       if (el("adminMonCash")) {
         el("adminMonCash").value = data.moncash || "";
       }
@@ -418,7 +522,6 @@ el("savePaymentNumbers")?.addEventListener("click", async () => {
     });
 
     message("adminMessage", "Numéros enregistrés.", "success");
-
   } catch (error) {
     console.error(error);
     message("adminMessage", error.message, "error");
@@ -445,7 +548,9 @@ function displayProducts() {
         .filter(product => product.active !== false);
 
       if (!products.length) {
-        container.append(makeElement("p", "Aucun produit disponible pour le moment."));
+        container.append(
+          makeElement("p", "Aucun produit disponible pour le moment.")
+        );
         return;
       }
 
@@ -467,11 +572,9 @@ function displayProducts() {
         card.append(makeElement("p", formatHTG(product.price)));
         card.append(makeElement("span", product.category || "Autres"));
 
-        const detailsButton = makeButton("Voir les détails", () => {
-          showProductDetails(product);
-        });
-
-        card.append(detailsButton);
+        card.append(
+          makeButton("Voir les détails", () => showProductDetails(product))
+        );
 
         container.append(card);
       });
@@ -496,22 +599,20 @@ function showProductDetails(product) {
   el("productDetailPrice").textContent = formatHTG(product.price);
 
   const gallery = el("productDetailGallery");
-  gallery.replaceChildren();
+  if (gallery) {
+    gallery.replaceChildren();
 
-  const photos = [];
+    const photos = [];
+    if (product.imageUrl) photos.push(product.imageUrl);
+    if (Array.isArray(product.images)) photos.push(...product.images);
 
-  if (product.imageUrl) photos.push(product.imageUrl);
-
-  if (Array.isArray(product.images)) {
-    photos.push(...product.images);
+    photos.filter(validUrl).forEach(url => {
+      const image = makeElement("img");
+      image.src = url;
+      image.alt = product.name || "Photo produit";
+      gallery.append(image);
+    });
   }
-
-  photos.filter(validUrl).forEach(url => {
-    const image = makeElement("img");
-    image.src = url;
-    image.alt = product.name || "Photo produit";
-    gallery.append(image);
-  });
 
   show(panel);
   panel.scrollIntoView({ behavior: "smooth" });
@@ -531,12 +632,20 @@ el("publishProduct")?.addEventListener("click", async () => {
   const imageUrl = value("productImageUrl");
 
   if (!name || !description || !Number.isFinite(price) || price < 0) {
-    message("shopMessage", "Remplissez correctement le nom, la description et le prix.", "error");
+    message(
+      "shopMessage",
+      "Remplissez correctement le nom, la description et le prix.",
+      "error"
+    );
     return;
   }
 
   if (imageUrl && !validUrl(imageUrl)) {
-    message("shopMessage", "La photo doit avoir une adresse HTTPS valide.", "error");
+    message(
+      "shopMessage",
+      "La photo doit avoir une adresse HTTPS valide.",
+      "error"
+    );
     return;
   }
 
@@ -558,7 +667,6 @@ el("publishProduct")?.addEventListener("click", async () => {
     el("productImageUrl").value = "";
 
     message("shopMessage", "Produit publié avec succès.", "success");
-
   } catch (error) {
     console.error(error);
     message("shopMessage", error.message, "error");
@@ -572,63 +680,69 @@ el("publishProduct")?.addEventListener("click", async () => {
 function loadAdminProducts() {
   if (!isAdmin()) return;
 
-  onSnapshot(collection(db, "products"), snapshot => {
-    const container = el("adminProductsList");
-    if (!container) return;
+  onSnapshot(
+    collection(db, "products"),
+    snapshot => {
+      const container = el("adminProductsList");
+      if (!container) return;
 
-    container.replaceChildren();
+      container.replaceChildren();
 
-    snapshot.forEach(item => {
-      const product = item.data();
-      const row = makeElement("div");
-      row.className = "panel";
+      snapshot.forEach(item => {
+        const product = item.data();
+        const row = makeElement("div");
+        row.className = "panel";
 
-      row.append(makeElement("strong", product.name || "Produit"));
-      row.append(makeElement("p", formatHTG(product.price)));
+        row.append(makeElement("strong", product.name || "Produit"));
+        row.append(makeElement("p", formatHTG(product.price)));
 
-      row.append(makeButton("Modifier", async () => {
-        const newName = prompt("Nom du produit :", product.name || "");
-        if (newName === null || !newName.trim()) return;
+        row.append(makeButton("Modifier", async () => {
+          const newName = prompt("Nom du produit :", product.name || "");
+          if (newName === null || !newName.trim()) return;
 
-        const newPrice = prompt("Prix en HTG :", product.price || 0);
-        if (newPrice === null || !Number.isFinite(Number(newPrice))) return;
+          const newPrice = prompt("Prix en HTG :", product.price || 0);
+          if (newPrice === null || !Number.isFinite(Number(newPrice))) return;
 
-        try {
-          await updateDoc(doc(db, "products", item.id), {
-            name: newName.trim(),
-            price: Number(newPrice)
-          });
-        } catch (error) {
-          alert(error.message);
-        }
-      }));
-
-      row.append(makeButton(
-        product.active === false ? "Activer" : "Désactiver",
-        async () => {
           try {
             await updateDoc(doc(db, "products", item.id), {
-              active: product.active === false
+              name: newName.trim(),
+              price: Number(newPrice)
             });
           } catch (error) {
             alert(error.message);
           }
-        }
-      ));
+        }));
 
-      row.append(makeButton("Supprimer", async () => {
-        if (!confirm("Supprimer ce produit ?")) return;
+        row.append(
+          makeButton(
+            product.active === false ? "Activer" : "Désactiver",
+            async () => {
+              try {
+                await updateDoc(doc(db, "products", item.id), {
+                  active: product.active === false
+                });
+              } catch (error) {
+                alert(error.message);
+              }
+            }
+          )
+        );
 
-        try {
-          await deleteDoc(doc(db, "products", item.id));
-        } catch (error) {
-          alert(error.message);
-        }
-      }));
+        row.append(makeButton("Supprimer", async () => {
+          if (!confirm("Supprimer ce produit ?")) return;
 
-      container.append(row);
-    });
-  });
+          try {
+            await deleteDoc(doc(db, "products", item.id));
+          } catch (error) {
+            alert(error.message);
+          }
+        }));
+
+        container.append(row);
+      });
+    },
+    error => console.error("Produits admin :", error)
+  );
 }
 
 // ========================================
@@ -673,9 +787,9 @@ function loadDlsPackages() {
           card.append(makeElement("p", pack.amount || ""));
           card.append(makeElement("p", formatHTG(pack.price)));
 
-          card.append(makeButton("Voir les détails", () => {
-            showDlsDetails(pack);
-          }));
+          card.append(
+            makeButton("Voir les détails", () => showDlsDetails(pack))
+          );
 
           container.append(card);
         }
@@ -747,10 +861,14 @@ function showDlsDetails(pack) {
       pack.imageUrl && validUrl(pack.imageUrl) ? pack.imageUrl : "";
   }
 
-  el("dlsDetailName").textContent = pack.name || "";
-  el("dlsDetailDescription").textContent = pack.description || "";
-  el("dlsDetailAmount").textContent = pack.amount || "";
-  el("dlsDetailPrice").textContent = formatHTG(pack.price);
+  if (el("dlsDetailName")) el("dlsDetailName").textContent = pack.name || "";
+  if (el("dlsDetailDescription")) {
+    el("dlsDetailDescription").textContent = pack.description || "";
+  }
+  if (el("dlsDetailAmount")) el("dlsDetailAmount").textContent = pack.amount || "";
+  if (el("dlsDetailPrice")) {
+    el("dlsDetailPrice").textContent = formatHTG(pack.price);
+  }
 
   if (el("dlsBuyQuantity")) el("dlsBuyQuantity").value = "1";
 
@@ -783,11 +901,16 @@ el("dlsChoosePackage")?.addEventListener("click", () => {
   }
 
   const quantity = Math.max(1, Number(value("dlsBuyQuantity")) || 1);
+  const type = (selectedDlsPackage.type || "").toLowerCase();
+
+  let selectValue = "DLS Coins";
+  if (type.includes("diamond")) selectValue = "DLS Diamonds";
+  if (type.includes("season") || type.includes("pass")) {
+    selectValue = "DLS Season Pass";
+  }
 
   if (el("gamixOrderPackage")) {
-    el("gamixOrderPackage").value =
-      "DLS " + (selectedDlsPackage.type || "") + " - " +
-      (selectedDlsPackage.name || "");
+    el("gamixOrderPackage").value = selectValue;
   }
 
   if (el("gamixOrderDetails")) {
@@ -796,10 +919,17 @@ el("dlsChoosePackage")?.addEventListener("click", () => {
       "\nType : " + selectedDlsPackage.type +
       "\nQuantité : " + quantity +
       "\nPrix unitaire : " + formatHTG(selectedDlsPackage.price) +
-      "\nTotal : " + formatHTG(Number(selectedDlsPackage.price) * quantity);
+      "\nTotal : " +
+      formatHTG(Number(selectedDlsPackage.price) * quantity);
   }
 
-  message("dlsChooseMessage", "Offre sélectionnée. Envoyez votre commande ci-dessous.", "success");
+  updatePlayerIdField();
+
+  message(
+    "dlsChooseMessage",
+    "Offre sélectionnée. Envoyez votre commande ci-dessous.",
+    "success"
+  );
 
   el("commande")?.scrollIntoView({ behavior: "smooth" });
 });
@@ -819,12 +949,20 @@ el("dlsAdminSave")?.addEventListener("click", async () => {
   const description = value("dlsAdminDescription");
 
   if (!name || !amount || !Number.isFinite(price) || price < 0) {
-    message("dlsAdminMessage", "Remplissez tous les champs nécessaires.", "error");
+    message(
+      "dlsAdminMessage",
+      "Remplissez tous les champs nécessaires.",
+      "error"
+    );
     return;
   }
 
   if (imageUrl && !validUrl(imageUrl)) {
-    message("dlsAdminMessage", "L'image doit avoir une adresse HTTPS valide.", "error");
+    message(
+      "dlsAdminMessage",
+      "L'image doit avoir une adresse HTTPS valide.",
+      "error"
+    );
     return;
   }
 
@@ -847,7 +985,6 @@ el("dlsAdminSave")?.addEventListener("click", async () => {
     el("dlsAdminDescription").value = "";
 
     message("dlsAdminMessage", "Offre DLS enregistrée.", "success");
-
   } catch (error) {
     console.error(error);
     message("dlsAdminMessage", error.message, "error");
@@ -868,9 +1005,25 @@ el("gamixSendOrder")?.addEventListener("click", async () => {
   const service = value("gamixOrderPackage");
   const details = value("gamixOrderDetails");
   const transactionReference = value("gamixOrderReference");
+  const playerId = value("gamixPlayerId");
+  const playerIdLabel = getGameIdLabel(service);
 
   if (!service || !details) {
-    message("gamixOrderMessage", "Choisissez un service et écrivez les détails.", "error");
+    message(
+      "gamixOrderMessage",
+      "Choisissez un service et écrivez les détails.",
+      "error"
+    );
+    return;
+  }
+
+  if (playerIdLabel && !playerId) {
+    message(
+      "gamixOrderMessage",
+      "Entrez votre ID joueur / UID pour ce jeu.",
+      "error"
+    );
+    el("gamixPlayerId")?.focus();
     return;
   }
 
@@ -880,23 +1033,25 @@ el("gamixSendOrder")?.addEventListener("click", async () => {
     await addDoc(collection(db, "orders"), {
       userId: currentUser.uid,
       email: currentUser.email || "",
+      customerName: currentUserData?.name || "",
       service,
       packageDetails: service,
       details,
+      playerId: playerIdLabel ? playerId : "",
       transactionReference,
       status: "pending",
       createdAt: serverTimestamp()
     });
 
-    el("gamixOrderDetails").value = "";
-    el("gamixOrderReference").value = "";
+    if (el("gamixOrderDetails")) el("gamixOrderDetails").value = "";
+    if (el("gamixOrderReference")) el("gamixOrderReference").value = "";
+    if (el("gamixPlayerId")) el("gamixPlayerId").value = "";
 
     message(
       "gamixOrderMessage",
       "Commande envoyée. Patientez pendant la vérification par GAMIX.",
       "success"
     );
-
   } catch (error) {
     console.error(error);
     message("gamixOrderMessage", error.message, "error");
@@ -904,7 +1059,7 @@ el("gamixSendOrder")?.addEventListener("click", async () => {
 });
 
 // ========================================
-// MES COMMANDES
+// MES COMMANDES : CHAQUE CLIENT VOIT LES SIENNES
 // ========================================
 
 function loadMyOrders() {
@@ -912,9 +1067,11 @@ function loadMyOrders() {
 
   stopListener("orders");
 
+  // IMPORTANT : le filtre est fait par Firestore,
+  // pas seulement dans le navigateur.
   const ordersQuery = query(
     collection(db, "orders"),
-    orderBy("createdAt", "desc")
+    where("userId", "==", currentUser.uid)
   );
 
   stopMyOrders = onSnapshot(
@@ -925,23 +1082,33 @@ function loadMyOrders() {
 
       container.replaceChildren();
 
-      const orders = snapshot.docs.filter(
-        item => item.data().userId === currentUser.uid
-      );
+      const orders = snapshot.docs
+        .map(item => ({ id: item.id, ...item.data() }))
+        .sort((a, b) => {
+          const dateA = getTimestampDate(a.createdAt)?.getTime() || 0;
+          const dateB = getTimestampDate(b.createdAt)?.getTime() || 0;
+          return dateB - dateA;
+        });
 
       if (!orders.length) {
-        container.append(makeElement("p", "Vous n'avez pas encore de commande."));
+        container.append(
+          makeElement("p", "Vous n'avez pas encore de commande.")
+        );
         return;
       }
 
-      orders.forEach(item => {
-        const order = item.data();
+      orders.forEach(order => {
         const card = makeElement("div");
         card.className = "panel";
 
         card.append(makeElement("strong", order.service || "Commande"));
+        if (order.playerId) {
+          card.append(makeElement("p", "ID joueur : " + order.playerId));
+        }
         card.append(makeElement("p", order.details || ""));
-        card.append(makeElement("p", "Statut : " + (order.status || "pending")));
+        card.append(
+          makeElement("p", "Statut : " + (order.status || "pending"))
+        );
         card.append(makeElement("p", getDateText(order)));
 
         container.append(card);
@@ -949,6 +1116,11 @@ function loadMyOrders() {
     },
     error => {
       console.error("Mes commandes :", error);
+      message(
+        "gamixOrderMessage",
+        "Impossible de charger vos commandes. Vérifiez les règles Firestore.",
+        "error"
+      );
     }
   );
 }
@@ -965,51 +1137,374 @@ function loadAdminOrders() {
   stopAdminOrders = onSnapshot(
     collection(db, "orders"),
     snapshot => {
-      const container = el("gamixAdminOrders");
+      allAdminOrders = snapshot.docs.map(item => ({
+        id: item.id,
+        ...item.data()
+      }));
+
+      renderAdminOrders();
+      renderMonthlyTopPreview();
+    },
+    error => console.error("Commandes admin :", error)
+  );
+}
+
+function renderAdminOrders() {
+  const container = el("gamixAdminOrders");
+  if (!container) return;
+
+  container.replaceChildren();
+
+  if (!allAdminOrders.length) {
+    container.append(makeElement("p", "Aucune commande."));
+    return;
+  }
+
+  const orders = [...allAdminOrders].sort((a, b) => {
+    const dateA = getTimestampDate(a.createdAt)?.getTime() || 0;
+    const dateB = getTimestampDate(b.createdAt)?.getTime() || 0;
+    return dateB - dateA;
+  });
+
+  orders.forEach(order => {
+    const card = makeElement("div");
+    card.className = "panel";
+
+    card.append(makeElement("strong", order.service || "Commande"));
+    card.append(
+      makeElement(
+        "p",
+        "Client : " + (order.customerName || order.email || order.userId || "")
+      )
+    );
+
+    if (order.playerId) {
+      card.append(makeElement("p", "ID joueur : " + order.playerId));
+    }
+
+    card.append(makeElement("p", order.details || ""));
+    card.append(
+      makeElement(
+        "p",
+        "Référence : " + (order.transactionReference || "Aucune")
+      )
+    );
+    card.append(
+      makeElement("p", "Statut : " + (order.status || "pending"))
+    );
+    card.append(makeElement("p", "Date : " + getDateText(order)));
+
+    if (order.status !== "approved") {
+      card.append(makeButton("Valider comme réussi", async () => {
+        try {
+          await updateDoc(doc(db, "orders", order.id), {
+            status: "approved",
+            approvedAt: serverTimestamp()
+          });
+          alert("Commande validée. Elle pourra compter pour le TOP 2.");
+        } catch (error) {
+          alert(error.message);
+        }
+      }));
+    }
+
+    if (order.status !== "rejected") {
+      card.append(makeButton("Refuser", async () => {
+        try {
+          await updateDoc(doc(db, "orders", order.id), {
+            status: "rejected"
+          });
+        } catch (error) {
+          alert(error.message);
+        }
+      }));
+    }
+
+    container.append(card);
+  });
+}
+
+// ========================================
+// TOP 2 MENSUEL : OUTILS
+// ========================================
+
+function getCurrentMonthValue() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  return `${year}-${month}`;
+}
+
+function getSelectedContestMonth() {
+  return value("contestMonth") || getCurrentMonthValue();
+}
+
+function getOrderApprovalMonth(order) {
+  const approvedDate = getTimestampDate(order.approvedAt);
+  if (!approvedDate) return null;
+
+  const year = approvedDate.getFullYear();
+  const month = String(approvedDate.getMonth() + 1).padStart(2, "0");
+
+  return `${year}-${month}`;
+}
+
+function getCustomerDisplayName(userId, order) {
+  const foundUser = allAdminUsers.find(user => user.id === userId);
+
+  return (
+    foundUser?.name ||
+    order.customerName ||
+    order.email ||
+    "Client GAMIX"
+  );
+}
+
+function calculateMonthlyTop() {
+  if (!isAdmin()) return [];
+
+  const selectedMonth = getSelectedContestMonth();
+  const counts = new Map();
+
+  allAdminOrders.forEach(order => {
+    if (order.status !== "approved") return;
+
+    // Se dat administratè valide kòmand lan ki konte.
+    if (getOrderApprovalMonth(order) !== selectedMonth) return;
+
+    if (!order.userId) return;
+
+    const previous = counts.get(order.userId) || {
+      userId: order.userId,
+      displayName: getCustomerDisplayName(order.userId, order),
+      successfulOrders: 0
+    };
+
+    previous.successfulOrders += 1;
+    counts.set(order.userId, previous);
+  });
+
+  return [...counts.values()]
+    .sort((a, b) => {
+      if (b.successfulOrders !== a.successfulOrders) {
+        return b.successfulOrders - a.successfulOrders;
+      }
+      return a.displayName.localeCompare(b.displayName);
+    })
+    .slice(0, 2);
+}
+
+function renderMonthlyTopPreview() {
+  const container = el("monthlyTopResults");
+  if (!container || !isAdmin()) return;
+
+  if (!allAdminOrders.length) {
+    container.textContent = "Aucune commande à compter pour le moment.";
+    return;
+  }
+
+  if (!monthlyTopCalculated.length) {
+    container.textContent =
+      "Choisissez un mois puis cliquez sur Calculer le TOP 2.";
+  }
+}
+
+function fillWinnerFields(top) {
+  const first = top[0];
+  const second = top[1];
+
+  if (el("winner1Name")) {
+    el("winner1Name").value = first?.displayName || "";
+  }
+  if (el("winner1Orders")) {
+    el("winner1Orders").value = first?.successfulOrders || 0;
+  }
+  if (el("winner2Name")) {
+    el("winner2Name").value = second?.displayName || "";
+  }
+  if (el("winner2Orders")) {
+    el("winner2Orders").value = second?.successfulOrders || 0;
+  }
+}
+
+el("calculateMonthlyTop")?.addEventListener("click", () => {
+  if (!isAdmin()) return;
+
+  monthlyTopCalculated = calculateMonthlyTop();
+
+  const container = el("monthlyTopResults");
+  if (container) {
+    container.replaceChildren();
+
+    if (!monthlyTopCalculated.length) {
+      container.append(
+        makeElement("p", "Aucun client n'a de commande validée ce mois-ci.")
+      );
+    } else {
+      monthlyTopCalculated.forEach((winner, index) => {
+        const row = makeElement("div");
+        row.className = "panel";
+        row.append(
+          makeElement(
+            "strong",
+            `${index + 1}. ${winner.displayName}`
+          )
+        );
+        row.append(
+          makeElement(
+            "p",
+            "Commandes réussies : " + winner.successfulOrders
+          )
+        );
+        container.append(row);
+      });
+    }
+  }
+
+  fillWinnerFields(monthlyTopCalculated);
+
+  message(
+    "monthlyWinnersAdminMessage",
+    "Calcul terminé. Vérifiez les deux gagnants et saisissez leurs primes.",
+    "success"
+  );
+});
+
+// ========================================
+// TOP 2 : PUBLIER LES GAGNANTS
+// ========================================
+
+el("publishMonthlyWinners")?.addEventListener("click", async () => {
+  if (!isAdmin()) return;
+
+  const month = getSelectedContestMonth();
+  const winner1Name = value("winner1Name");
+  const winner1Orders = Number(value("winner1Orders"));
+  const winner1Prize = value("winner1Prize");
+
+  const winner2Name = value("winner2Name");
+  const winner2Orders = Number(value("winner2Orders"));
+  const winner2Prize = value("winner2Prize");
+
+  if (!month) {
+    message(
+      "monthlyWinnersAdminMessage",
+      "Choisissez le mois du concours.",
+      "error"
+    );
+    return;
+  }
+
+  if (
+    !winner1Name ||
+    !winner2Name ||
+    !winner1Prize ||
+    !winner2Prize ||
+    !Number.isFinite(winner1Orders) ||
+    !Number.isFinite(winner2Orders)
+  ) {
+    message(
+      "monthlyWinnersAdminMessage",
+      "Remplissez les noms, nombres de commandes et les deux primes.",
+      "error"
+    );
+    return;
+  }
+
+  try {
+    await setDoc(doc(db, "monthlyWinners", month), {
+      month,
+      winners: [
+        {
+          position: 1,
+          displayName: winner1Name,
+          successfulOrders: winner1Orders,
+          prize: winner1Prize
+        },
+        {
+          position: 2,
+          displayName: winner2Name,
+          successfulOrders: winner2Orders,
+          prize: winner2Prize
+        }
+      ],
+      publishedAt: serverTimestamp()
+    });
+
+    message(
+      "monthlyWinnersAdminMessage",
+      "Les gagnants du mois ont été publiés.",
+      "success"
+    );
+  } catch (error) {
+    console.error(error);
+    message("monthlyWinnersAdminMessage", error.message, "error");
+  }
+});
+
+// ========================================
+// TOP 2 : AFFICHAGE PUBLIC DES GAGNANTS
+// ========================================
+
+function loadMonthlyWinners() {
+  stopListener("winners");
+
+  stopMonthlyWinners = onSnapshot(
+    collection(db, "monthlyWinners"),
+    snapshot => {
+      const container = el("monthlyWinnersList");
       if (!container) return;
 
       container.replaceChildren();
 
-      if (snapshot.empty) {
-        container.append(makeElement("p", "Aucune commande."));
+      const winners = snapshot.docs
+        .map(item => ({ id: item.id, ...item.data() }))
+        .sort((a, b) => b.month.localeCompare(a.month));
+
+      if (!winners.length) {
+        container.append(
+          makeElement("p", "Les premiers gagnants seront annoncés ici.")
+        );
         return;
       }
 
-      snapshot.forEach(item => {
-        const order = item.data();
-        const card = makeElement("div");
-        card.className = "panel";
+      winners.forEach(monthData => {
+        const section = makeElement("div");
+        section.className = "panel";
 
-        card.append(makeElement("strong", order.service || "Commande"));
-        card.append(makeElement("p", "Client : " + (order.email || order.userId || "")));
-        card.append(makeElement("p", order.details || ""));
-        card.append(makeElement("p", "Référence : " + (order.transactionReference || "Aucune")));
-        card.append(makeElement("p", "Statut : " + (order.status || "pending")));
+        section.append(
+          makeElement("h3", "Gagnants du mois : " + monthData.month)
+        );
 
-        card.append(makeButton("Accepter", async () => {
-          try {
-            await updateDoc(doc(db, "orders", item.id), {
-              status: "approved"
-            });
-          } catch (error) {
-            alert(error.message);
-          }
-        }));
+        (monthData.winners || []).forEach(winner => {
+          const row = makeElement("div");
+          row.className = "panel";
 
-        card.append(makeButton("Refuser", async () => {
-          try {
-            await updateDoc(doc(db, "orders", item.id), {
-              status: "rejected"
-            });
-          } catch (error) {
-            alert(error.message);
-          }
-        }));
+          row.append(
+            makeElement(
+              "strong",
+              `${winner.position === 1 ? "🥇 1er" : "🥈 2e"} : ${winner.displayName}`
+            )
+          );
 
-        container.append(card);
+          row.append(
+            makeElement(
+              "p",
+              "Commandes réussies : " + (winner.successfulOrders || 0)
+            )
+          );
+
+          row.append(
+            makeElement("p", "Prime : " + (winner.prize || "À annoncer"))
+          );
+
+          section.append(row);
+        });
+
+        container.append(section);
       });
     },
-    error => console.error("Commandes admin :", error)
+    error => console.error("Gagnants mensuels :", error)
   );
 }
 
@@ -1032,7 +1527,11 @@ el("registerLeague")?.addEventListener("click", async () => {
   const transactionReference = value("transactionReference");
 
   if (!teamName || !captainName || !dlsId) {
-    message("leagueMessage", "Remplissez le nom de l'équipe, le capitaine et l'identifiant DLS.", "error");
+    message(
+      "leagueMessage",
+      "Remplissez le nom de l'équipe, le capitaine et l'identifiant DLS.",
+      "error"
+    );
     return;
   }
 
@@ -1063,7 +1562,6 @@ el("registerLeague")?.addEventListener("click", async () => {
       "Inscription envoyée. Attendez la vérification de votre paiement par GAMIX.",
       "success"
     );
-
   } catch (error) {
     console.error(error);
     message("leagueMessage", error.message, "error");
@@ -1086,26 +1584,34 @@ function loadApprovedTeams() {
       container.replaceChildren();
 
       if (snapshot.empty) {
-        container.append(makeElement("p", "Aucune équipe validée pour le moment."));
-        return;
+        container.append(
+          makeElement("p", "Aucune équipe validée pour le moment.")
+        );
+      } else {
+        snapshot.forEach(item => {
+          const team = item.data();
+          const card = makeElement("div");
+          card.className = "panel";
+
+          card.append(makeElement("strong", team.teamName || "Équipe"));
+          card.append(
+            makeElement("p", "Capitaine : " + (team.captainName || ""))
+          );
+
+          container.append(card);
+        });
       }
 
-      snapshot.forEach(item => {
-        const team = item.data();
-        const card = makeElement("div");
-        card.className = "panel";
+      const join = el("joinGroupArea");
+      if (join) {
+        join.replaceChildren();
 
-        card.append(makeElement("strong", team.teamName || "Équipe"));
-        card.append(makeElement("p", "Capitaine : " + (team.captainName || "")));
-
-        container.append(card);
-      });
-
-      if (currentUser) {
-        const join = el("joinGroupArea");
-        if (join) {
-          join.replaceChildren(
-            makeElement("p", "Vous pouvez rejoindre le groupe WhatsApp de la League :")
+        if (currentUser) {
+          join.append(
+            makeElement(
+              "p",
+              "Vous pouvez rejoindre le groupe WhatsApp de la League :"
+            )
           );
 
           const link = makeElement("a", "Rejoindre le groupe WhatsApp");
@@ -1149,13 +1655,30 @@ function loadAdminRegistrations() {
         const card = makeElement("div");
         card.className = "panel";
 
-        card.append(makeElement("strong", registration.teamName || "Équipe"));
-        card.append(makeElement("p", "Capitaine : " + (registration.captainName || "")));
-        card.append(makeElement("p", "Identifiant DLS : " + (registration.dlsId || "")));
-        card.append(makeElement("p", "Paiement : " + (registration.paymentMethod || "")));
-        card.append(makeElement("p", "Téléphone : " + (registration.payerPhone || "")));
-        card.append(makeElement("p", "Référence : " + (registration.transactionReference || "")));
-        card.append(makeElement("p", "Statut : " + (registration.status || "pending")));
+        card.append(
+          makeElement("strong", registration.teamName || "Équipe")
+        );
+        card.append(
+          makeElement("p", "Capitaine : " + (registration.captainName || ""))
+        );
+        card.append(
+          makeElement("p", "Identifiant DLS : " + (registration.dlsId || ""))
+        );
+        card.append(
+          makeElement("p", "Paiement : " + (registration.paymentMethod || ""))
+        );
+        card.append(
+          makeElement("p", "Téléphone : " + (registration.payerPhone || ""))
+        );
+        card.append(
+          makeElement(
+            "p",
+            "Référence : " + (registration.transactionReference || "")
+          )
+        );
+        card.append(
+          makeElement("p", "Statut : " + (registration.status || "pending"))
+        );
 
         card.append(makeButton("Valider l'équipe", async () => {
           try {
@@ -1172,7 +1695,6 @@ function loadAdminRegistrations() {
             );
 
             alert("Équipe validée.");
-
           } catch (error) {
             console.error(error);
             alert(error.message);
@@ -1210,6 +1732,13 @@ function loadAdminUsers() {
     collection(db, "users"),
     snapshot => {
       const container = el("adminUsersList");
+      allAdminUsers = snapshot.docs.map(item => ({
+        id: item.id,
+        ...item.data()
+      }));
+
+      renderMonthlyTopPreview();
+
       if (!container) return;
 
       container.replaceChildren();
@@ -1269,11 +1798,19 @@ onAuthStateChanged(auth, async user => {
   show(el("admin-area"), !!user && isAdmin());
 
   if (!user) {
-    if (el("welcome")) el("welcome").textContent = "Bienvenue";
-    if (el("joinGroupArea")) el("joinGroupArea").replaceChildren();
-    if (el("gamixMyOrders")) {
-      el("gamixMyOrders").textContent = "Connectez-vous pour consulter vos commandes.";
+    if (el("welcome")) {
+      el("welcome").textContent = "Bienvenue";
     }
+
+    if (el("joinGroupArea")) {
+      el("joinGroupArea").replaceChildren();
+    }
+
+    if (el("gamixMyOrders")) {
+      el("gamixMyOrders").textContent =
+        "Connectez-vous pour consulter vos commandes.";
+    }
+
     return;
   }
 
@@ -1302,12 +1839,15 @@ onAuthStateChanged(auth, async user => {
       loadAdminOrders();
       loadAdminRegistrations();
       loadAdminProducts();
+
+      if (el("contestMonth") && !el("contestMonth").value) {
+        el("contestMonth").value = getCurrentMonthValue();
+      }
     } else {
       show(el("admin-area"), false);
     }
 
     loadApprovedTeams();
-
   } catch (error) {
     console.error("Erreur compte :", error);
   }
@@ -1322,5 +1862,7 @@ loadPaymentSettings();
 displayProducts();
 loadDlsPackages();
 loadApprovedTeams();
+loadMonthlyWinners();
+updatePlayerIdField();
 
 console.log("GAMIX app.js chargé.");
