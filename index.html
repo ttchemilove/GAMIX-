@@ -172,12 +172,38 @@ footer{
   border-radius:9px;
   border:1px solid var(--border);
 }
+.contest-banner{
+  background:linear-gradient(135deg,#102448,#073d78,#102448);
+  border:2px solid #00d4ff;
+  border-radius:16px;
+  padding:25px 18px;
+  text-align:center;
+  box-shadow:0 0 18px #1677ff33;
+}
+.contest-banner h2{
+  color:#00d4ff;
+  font-size:27px;
+}
+.contest-banner h3{
+  font-size:21px;
+  line-height:1.5;
+}
+.winner-card{
+  background:#081a38;
+  border:1px solid #29436c;
+  border-radius:12px;
+  padding:15px;
+  margin:10px 0;
+}
+.winner-card h3{color:#00d4ff}
 @media(max-width:600px){
   header{position:relative}
   nav{width:100%}
   nav a{font-size:12px;padding:7px}
   .hero h1{font-size:29px}
   h2{font-size:22px}
+  .contest-banner h2{font-size:23px}
+  .contest-banner h3{font-size:18px}
 }
 </style>
 </head>
@@ -218,6 +244,38 @@ footer{
     </p>
     <a class="btn" href="#boutique">Découvrir la boutique</a>
     <a class="btn" href="#topup">Faire un Top-up</a>
+  </div>
+</section>
+
+<!-- GRAND CONCOURS GAMIX -->
+<section class="container" id="gamixMonthlyContest">
+  <div class="contest-banner">
+    <h2>🏆 GRAN KONKOU GAMIX 🏆</h2>
+
+    <h3>
+      2 KLIYAN KI REYISI FÈ PLIS KÒMAND CHAK MWA
+      AP BENEFISYE YON PRIM! 🎁
+    </h3>
+
+    <p>
+      Se sèlman kòmand administratè a valide kòm reyisi
+      k ap konte nan konkou a.
+    </p>
+
+    <p class="muted">
+      Chak mwa, de kliyan ki gen plis kòmand reyisi
+      kapab resevwa yon prim.
+    </p>
+  </div>
+
+  <div class="panel">
+    <h3>🏆 Gayan GAMIX chak mwa</h3>
+    <p class="muted">
+      Gayan yo ap parèt isit la lè administratè a pibliye rezilta yo.
+    </p>
+    <div id="monthlyWinnersList">
+      <p class="muted">Pa gen rezilta pibliye pou kounye a.</p>
+    </div>
   </div>
 </section>
 
@@ -389,11 +447,25 @@ footer{
         <option value="eFootball">eFootball</option>
         <option value="PUBG Mobile">PUBG Mobile</option>
         <option value="Call of Duty Mobile">Call of Duty Mobile</option>
+        <option value="Autre jeu">Autre jeu</option>
         <option value="Recharge Digicel">Recharge Digicel</option>
         <option value="Recharge Natcom">Recharge Natcom</option>
         <option value="Logo et affiche">Logo et affiche</option>
         <option value="Netflix">Netflix</option>
       </select>
+    </div>
+
+    <!-- ID JOUEUR DYNAMIQUE -->
+    <div class="field hidden" id="gamixPlayerIdField">
+      <label id="gamixPlayerIdLabel" for="gamixPlayerId">
+        ID joueur / UID *
+      </label>
+      <input id="gamixPlayerId" type="text"
+        autocomplete="off"
+        placeholder="Entrez votre ID joueur">
+      <small class="muted">
+        Ne donnez jamais votre mot de passe de jeu.
+      </small>
     </div>
 
     <div class="field">
@@ -560,6 +632,83 @@ footer{
   <div class="panel">
     <h3>Gestion des utilisateurs</h3>
     <div id="adminUsersList"></div>
+  </div>
+
+  <!-- ADMIN TOP 2 MENSUEL -->
+  <div class="panel" id="monthlyContestAdmin">
+    <h3>🏆 Gestion du concours mensuel GAMIX</h3>
+
+    <p class="muted">
+      Se sèlman kòmand ki gen estati reyisi/validé
+      k ap antre nan kalkil TOP 2 a.
+    </p>
+
+    <div class="field">
+      <label>Mois du concours</label>
+      <input id="contestMonth" type="month">
+    </div>
+
+    <button id="calculateMonthlyTop" type="button">
+      Calculer le TOP 2
+    </button>
+
+    <div id="monthlyTopResults" class="panel">
+      <p class="muted">
+        Sélectionnez un mois puis calculez le TOP 2.
+      </p>
+    </div>
+
+    <hr>
+
+    <h3>Choisir et publier les gagnants</h3>
+    <p class="small">
+      Vous pouvez modifier les noms, le nombre de commandes
+      et les récompenses avant la publication.
+    </p>
+
+    <div class="panel">
+      <h3>🥇 Premier gagnant</h3>
+
+      <div class="field">
+        <label>Nom du gagnant</label>
+        <input id="winner1Name" placeholder="Nom du premier gagnant">
+      </div>
+
+      <div class="field">
+        <label>Nombre de commandes réussies</label>
+        <input id="winner1Orders" type="number" min="0" placeholder="0">
+      </div>
+
+      <div class="field">
+        <label>Récompense / Prix</label>
+        <input id="winner1Prize" placeholder="Exemple : 500 HTG">
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>🥈 Deuxième gagnant</h3>
+
+      <div class="field">
+        <label>Nom du gagnant</label>
+        <input id="winner2Name" placeholder="Nom du deuxième gagnant">
+      </div>
+
+      <div class="field">
+        <label>Nombre de commandes réussies</label>
+        <input id="winner2Orders" type="number" min="0" placeholder="0">
+      </div>
+
+      <div class="field">
+        <label>Récompense / Prix</label>
+        <input id="winner2Prize" placeholder="Exemple : 250 HTG">
+      </div>
+    </div>
+
+    <button id="publishMonthlyWinners" type="button">
+      Publier les gagnants du mois
+    </button>
+
+    <p id="monthlyWinnersAdminMessage" class="message"></p>
   </div>
 
   <div class="panel">
@@ -729,7 +878,10 @@ document.getElementById("categoryFilter")?.addEventListener("change", filtrerPro
 
 function choisirService(service){
   const champ = document.getElementById("gamixOrderPackage");
-  if(champ) champ.value = service;
+  if(champ) {
+    champ.value = service;
+    champ.dispatchEvent(new Event("change"));
+  }
   document.getElementById("commande")?.scrollIntoView({behavior:"smooth"});
 }
 
