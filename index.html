@@ -6,898 +6,123 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#07152f">
 <title>GAMIX — Buy • Sell • Play • Compete</title>
-
 <style>
-:root {
-  --bg:#07152f;
-  --card:#102448;
-  --blue:#1677ff;
-  --cyan:#00d4ff;
-  --text:#f4f7ff;
-  --muted:#a9b8d3;
-  --border:#29436c;
-  --green:#16c784;
-  --red:#ff5263;
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{
-  margin:0;
-  font-family:Arial,sans-serif;
-  background:var(--bg);
-  color:var(--text);
-}
-button,input,select,textarea{font:inherit}
-button{cursor:pointer}
-a{color:inherit;text-decoration:none}
-header{
-  background:#091b3b;
-  border-bottom:1px solid var(--border);
-  padding:14px 4%;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  flex-wrap:wrap;
-  gap:12px;
-  position:sticky;
-  top:0;
-  z-index:20;
-}
-.logo{
-  font-size:25px;
-  font-weight:900;
-  color:var(--cyan);
-  letter-spacing:2px;
-}
-nav{
-  display:flex;
-  gap:10px;
-  flex-wrap:wrap;
-}
-nav a{
-  padding:9px 12px;
-  border-radius:8px;
-  font-size:13px;
-  color:var(--muted);
-}
-nav a:hover{background:var(--blue);color:white}
-select,input,textarea{
-  width:100%;
-  padding:12px;
-  border-radius:9px;
-  border:1px solid var(--border);
-  background:#081a38;
-  color:white;
-  outline:none;
-}
-textarea{min-height:90px;resize:vertical}
-button,.btn{
-  border:0;
-  border-radius:9px;
-  padding:12px 16px;
-  background:var(--blue);
-  color:white;
-  font-weight:bold;
-}
-button:hover,.btn:hover{filter:brightness(1.15)}
-button:disabled{opacity:.5;cursor:not-allowed}
-.container{width:92%;max-width:1200px;margin:auto}
-section{padding:35px 0}
-h1,h2,h3{margin-top:0}
-h2{font-size:25px}
-p{line-height:1.6}
-.muted{color:var(--muted)}
-.hero{
-  padding:65px 20px;
-  text-align:center;
-  background:linear-gradient(135deg,#09275a,#0754a5,#07152f);
-  border-radius:0 0 25px 25px;
-}
-.hero h1{font-size:38px;margin-bottom:12px}
-.hero p{max-width:650px;margin:0 auto 22px;color:#d5e8ff}
-.hero .btn{display:inline-block;margin:5px}
-.grid{
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
-  gap:17px;
-}
-.card{
-  background:var(--card);
-  border:1px solid var(--border);
-  padding:17px;
-  border-radius:14px;
-  min-width:0;
-}
-.card img{
-  width:100%;
-  height:170px;
-  object-fit:cover;
-  border-radius:10px;
-  background:#07152f;
-}
-.card h3{margin:13px 0 7px}
-.price{color:var(--cyan);font-size:19px;font-weight:bold}
-.small{font-size:13px;color:var(--muted)}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.actions button{flex:1}
-.panel{
-  background:var(--card);
-  border:1px solid var(--border);
-  padding:20px;
-  border-radius:14px;
-  margin:15px 0;
-}
-.form-grid{
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
-  gap:12px;
-}
-.field{margin-bottom:12px}
-.field label{
-  display:block;
-  margin-bottom:7px;
-  color:#d8e7ff;
-  font-size:14px;
-}
-.message{margin:10px 0;font-size:14px}
-.success{color:var(--green)}
-.error{color:var(--red)}
-.hidden{display:none!important}
-hr{border:0;border-top:1px solid var(--border);margin:20px 0}
-.tag{
-  display:inline-block;
-  background:#123c75;
-  padding:5px 9px;
-  border-radius:20px;
-  font-size:12px;
-  margin:4px 0;
-}
-footer{
-  text-align:center;
-  padding:30px 15px;
-  background:#061128;
-  color:var(--muted);
-  margin-top:30px;
-}
-.gallery{
-  display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(100px,1fr));
-  gap:9px;
-  margin:12px 0;
-}
-.gallery img{
-  width:100%;
-  height:110px;
-  object-fit:cover;
-  border-radius:9px;
-  border:1px solid var(--border);
-}
-.contest-banner{
-  background:linear-gradient(135deg,#102448,#073d78,#102448);
-  border:2px solid #00d4ff;
-  border-radius:16px;
-  padding:25px 18px;
-  text-align:center;
-  box-shadow:0 0 18px #1677ff33;
-}
-.contest-banner h2{
-  color:#00d4ff;
-  font-size:27px;
-}
-.contest-banner h3{
-  font-size:21px;
-  line-height:1.5;
-}
-.winner-card{
-  background:#081a38;
-  border:1px solid #29436c;
-  border-radius:12px;
-  padding:15px;
-  margin:10px 0;
-}
-.winner-card h3{color:#00d4ff}
-@media(max-width:600px){
-  header{position:relative}
-  nav{width:100%}
-  nav a{font-size:12px;padding:7px}
-  .hero h1{font-size:29px}
-  h2{font-size:22px}
-  .contest-banner h2{font-size:23px}
-  .contest-banner h3{font-size:18px}
-}
+:root{--bg:#07152f;--card:#102448;--blue:#1677ff;--cyan:#00d4ff;--text:#f4f7ff;--muted:#a9b8d3;--border:#29436c;--green:#16c784;--red:#ff5263}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--text)}
+button,input,select,textarea{font:inherit}button,.btn{border:0;border-radius:9px;padding:12px 16px;background:var(--blue);color:white;font-weight:bold;cursor:pointer;text-decoration:none;display:inline-block}button:hover,.btn:hover{filter:brightness(1.15)}button:disabled{opacity:.5;cursor:not-allowed}
+a{color:inherit;text-decoration:none}header{background:#091b3b;border-bottom:1px solid var(--border);padding:14px 4%;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;position:sticky;top:0;z-index:20}
+.logo{font-size:25px;font-weight:900;color:var(--cyan);letter-spacing:2px}nav{display:flex;gap:10px;flex-wrap:wrap}nav a{padding:9px 12px;border-radius:8px;font-size:13px;color:var(--muted)}nav a:hover{background:var(--blue);color:white}
+select,input,textarea{width:100%;padding:12px;border-radius:9px;border:1px solid var(--border);background:#081a38;color:white;outline:none}textarea{min-height:90px;resize:vertical}
+.container{width:92%;max-width:1200px;margin:auto}section{padding:35px 0}h1,h2,h3{margin-top:0}h2{font-size:25px}p{line-height:1.6}.muted,.small{color:var(--muted)}.small{font-size:13px}
+.hero{padding:65px 20px;text-align:center;background:linear-gradient(135deg,#09275a,#0754a5,#07152f);border-radius:0 0 25px 25px}.hero h1{font-size:38px;margin-bottom:12px}.hero p{max-width:650px;margin:0 auto 22px;color:#d5e8ff}.hero .btn{margin:5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:17px}.card{background:var(--card);border:1px solid var(--border);padding:17px;border-radius:14px;min-width:0}.card img{width:100%;height:170px;object-fit:cover;border-radius:10px;background:#07152f}.card h3{margin:13px 0 7px}.price{color:var(--cyan);font-size:19px;font-weight:bold}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1}
+.panel{background:var(--card);border:1px solid var(--border);padding:20px;border-radius:14px;margin:15px 0}.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.field{margin-bottom:12px}.field label{display:block;margin-bottom:7px;color:#d8e7ff;font-size:14px}
+.message{margin:10px 0;font-size:14px}.success{color:var(--green)}.error{color:var(--red)}.hidden{display:none!important}hr{border:0;border-top:1px solid var(--border);margin:20px 0}
+.tag{display:inline-block;background:#123c75;padding:5px 9px;border-radius:20px;font-size:12px;margin:4px 0}footer{text-align:center;padding:30px 15px;background:#061128;color:var(--muted);margin-top:30px}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:9px;margin:12px 0}.gallery img{width:100%;height:110px;object-fit:cover;border-radius:9px;border:1px solid var(--border)}
+.contest-banner{background:linear-gradient(135deg,#102448,#073d78,#102448);border:2px solid #00d4ff;border-radius:16px;padding:25px 18px;text-align:center;box-shadow:0 0 18px #1677ff33}.contest-banner h2{color:#00d4ff;font-size:27px}.contest-banner h3{font-size:21px;line-height:1.5}
+.winner-card{background:#081a38;border:1px solid #29436c;border-radius:12px;padding:15px;margin:10px 0}.winner-card h3{color:#00d4ff}
+.game-card{text-align:center}.game-icon{height:130px;border-radius:12px;background:linear-gradient(135deg,#123c75,#07152f);display:flex;align-items:center;justify-content:center;font-size:55px;margin-bottom:12px;border:1px solid var(--border)}
+@media(max-width:600px){header{position:relative}nav{width:100%}nav a{font-size:12px;padding:7px}.hero h1{font-size:29px}h2{font-size:22px}.contest-banner h2{font-size:23px}.contest-banner h3{font-size:18px}}
 </style>
 </head>
-
 <body>
-
 <header>
-  <a href="#accueil" class="logo">GAMIX</a>
-
-  <nav>
-    <a href="#accueil">Accueil</a>
-    <a href="#boutique">Boutique</a>
-    <a href="#topup">Top-up</a>
-    <a href="#services">Services</a>
-    <a href="#champions">Champions</a>
-    <a href="#compte">Mon compte</a>
-  </nav>
-
-  <select id="languageSelect" onchange="changerLangue(this.value)" style="width:auto">
-    <option value="fr">Français</option>
-    <option value="ht">Kreyòl</option>
-    <option value="en">English</option>
-    <option value="es">Español</option>
-  </select>
+<a href="#accueil" class="logo">GAMIX</a>
+<nav>
+<a href="#accueil">Accueil</a><a href="#boutique">Boutique</a><a href="#topup">Top-up</a><a href="#services">Services</a><a href="#champions">Champions</a><a href="#compte">Mon compte</a>
+</nav>
+<select id="languageSelect" onchange="changerLangue(this.value)" style="width:auto">
+<option value="fr">Français</option><option value="ht">Kreyòl</option><option value="en">English</option><option value="es">Español</option>
+</select>
 </header>
-
 <main>
+<section id="accueil" class="hero"><div class="container"><div id="siteLogoArea"></div><h1>Bienvenue sur GAMIX</h1><p>Buy • Sell • Play • Compete</p><p>Votre plateforme pour les jeux vidéo, les recharges, les produits numériques et les compétitions.</p><a class="btn" href="#boutique">Découvrir la boutique</a><a class="btn" href="#topup">Faire un Top-up</a></div></section>
 
-<!-- ACCUEIL -->
-<section id="accueil" class="hero">
-  <div class="container">
-    <div id="siteLogoArea"></div>
-    <h1>Bienvenue sur GAMIX</h1>
-    <p>Buy • Sell • Play • Compete</p>
-    <p>
-      Votre plateforme pour les jeux vidéo, les recharges,
-      les produits numériques et les compétitions.
-    </p>
-    <a class="btn" href="#boutique">Découvrir la boutique</a>
-    <a class="btn" href="#topup">Faire un Top-up</a>
-  </div>
-</section>
-
-<!-- GRAND CONCOURS GAMIX -->
 <section class="container" id="gamixMonthlyContest">
-  <div class="contest-banner">
-    <h2>🏆 GRAN KONKOU GAMIX 🏆</h2>
-
-    <h3>
-      2 KLIYAN KI REYISI FÈ PLIS KÒMAND CHAK MWA
-      AP BENEFISYE YON PRIM! 🎁
-    </h3>
-
-    <p>
-      Se sèlman kòmand administratè a valide kòm reyisi
-      k ap konte nan konkou a.
-    </p>
-
-    <p class="muted">
-      Chak mwa, de kliyan ki gen plis kòmand reyisi
-      kapab resevwa yon prim.
-    </p>
-  </div>
-
-  <div class="panel">
-    <h3>🏆 Gayan GAMIX chak mwa</h3>
-    <p class="muted">
-      Gayan yo ap parèt isit la lè administratè a pibliye rezilta yo.
-    </p>
-    <div id="monthlyWinnersList">
-      <p class="muted">Pa gen rezilta pibliye pou kounye a.</p>
-    </div>
-  </div>
+<div class="contest-banner"><h2>🏆 GRAN KONKOU GAMIX 🏆</h2><h3>2 KLIYAN KI REYISI FÈ PLIS KÒMAND CHAK MWA AP BENEFISYE YON PRIM! 🎁</h3><p>Se sèlman kòmand administratè a valide kòm reyisi k ap konte nan konkou a.</p><p class="muted">Chak mwa, de kliyan ki gen plis kòmand reyisi kapab resevwa yon prim.</p></div>
+<div class="panel"><h3>🏆 Gayan GAMIX chak mwa</h3><p class="muted">Gayan yo ap parèt isit la lè administratè a pibliye rezilta yo.</p><div id="monthlyWinnersList"><p class="muted">Pa gen rezilta pibliye pou kounye a.</p></div></div>
 </section>
 
-<!-- BOUTIQUE -->
-<section id="boutique" class="container">
-  <h2>🛒 Boutique GAMIX</h2>
-  <p class="muted">Découvrez les produits disponibles.</p>
-
-  <div class="form-grid">
-    <div class="field">
-      <label>Rechercher un produit</label>
-      <input id="searchProduct" type="search"
-        placeholder="Rechercher...">
-    </div>
-    <div class="field">
-      <label>Catégorie</label>
-      <select id="categoryFilter">
-        <option value="">Toutes les catégories</option>
-        <option value="Consoles">Consoles</option>
-        <option value="Accessoires">Accessoires</option>
-        <option value="PC Gaming">PC Gaming</option>
-        <option value="Jeux vidéo">Jeux vidéo</option>
-        <option value="Autres">Autres</option>
-      </select>
-    </div>
-  </div>
-
-  <div id="publishedProducts" class="grid">
-    <p class="muted">Chargement des produits...</p>
-  </div>
-
-  <div id="productDetails" class="panel hidden">
-    <h3 id="productDetailName">Détails du produit</h3>
-    <div id="productDetailGallery" class="gallery"></div>
-    <p id="productDetailDescription"></p>
-    <p id="productDetailPrice" class="price"></p>
-    <button type="button" onclick="document.getElementById('productDetails').classList.add('hidden')">
-      Fermer
-    </button>
-  </div>
+<section id="boutique" class="container"><h2>🛒 Boutique GAMIX</h2><p class="muted">Découvrez les produits disponibles.</p>
+<div class="form-grid"><div class="field"><label>Rechercher un produit</label><input id="searchProduct" type="search" placeholder="Rechercher..."></div><div class="field"><label>Catégorie</label><select id="categoryFilter"><option value="">Toutes les catégories</option><option value="Consoles">Consoles</option><option value="Accessoires">Accessoires</option><option value="PC Gaming">PC Gaming</option><option value="Jeux vidéo">Jeux vidéo</option><option value="Autres">Autres</option></select></div></div>
+<div id="publishedProducts" class="grid"><p class="muted">Chargement des produits...</p></div>
+<div id="productDetails" class="panel hidden"><h3 id="productDetailName">Détails du produit</h3><div id="productDetailGallery" class="gallery"></div><p id="productDetailDescription"></p><p id="productDetailPrice" class="price"></p><button type="button" onclick="document.getElementById('productDetails').classList.add('hidden')">Fermer</button></div>
 </section>
 
-<!-- TOPUP -->
-<section id="topup" class="container">
-  <h2>🎮 Top-up Gaming</h2>
-  <p class="muted">Choisissez votre jeu et consultez les offres disponibles.</p>
+<section id="topup" class="container"><h2>🎮 Top-up Gaming</h2><p class="muted">Choisissez votre jeu et consultez les offres disponibles.</p>
+<div class="grid">
+<div class="card game-card"><div class="game-icon">⚽</div><h3>Dream League Soccer</h3><p>Coins, Diamonds et Season Pass.</p><a class="btn" href="#dlsPackages">Voir les offres DLS</a></div>
+<div class="card game-card"><div class="game-icon">🔥</div><h3>Free Fire</h3><p>Diamants et services Free Fire.</p><a class="btn" href="#commande">Commander</a></div>
+<div class="card game-card"><div class="game-icon">⚽</div><h3>FC Mobile</h3><p>Services et offres FC Mobile.</p><a class="btn" href="#commande">Commander</a></div>
+<div class="card game-card"><div class="game-icon">🎮</div><h3>eFootball</h3><p>Services eFootball.</p><a class="btn" href="#commande">Commander</a></div>
+<div class="card game-card"><div class="game-icon">🪖</div><h3>PUBG Mobile</h3><p>Services PUBG Mobile.</p><a class="btn" href="#commande">Commander</a></div>
+<div class="card game-card"><div class="game-icon">🎯</div><h3>Call of Duty Mobile</h3><p>Services COD Mobile.</p><a class="btn" href="#commande">Commander</a></div>
+</div></section>
 
-  <div class="grid">
-    <div class="card">
-      <h3>Dream League Soccer</h3>
-      <p>Coins, Diamonds et Season Pass.</p>
-      <a class="btn" href="#dlsPackages">Voir les offres DLS</a>
-    </div>
-    <div class="card">
-      <h3>Free Fire</h3>
-      <p>Diamants et services Free Fire.</p>
-      <a class="btn" href="#commande">Commander</a>
-    </div>
-    <div class="card">
-      <h3>FC Mobile</h3>
-      <p>Services et offres FC Mobile.</p>
-      <a class="btn" href="#commande">Commander</a>
-    </div>
-    <div class="card">
-      <h3>eFootball</h3>
-      <p>Services eFootball.</p>
-      <a class="btn" href="#commande">Commander</a>
-    </div>
-    <div class="card">
-      <h3>PUBG Mobile</h3>
-      <p>Services PUBG Mobile.</p>
-      <a class="btn" href="#commande">Commander</a>
-    </div>
-    <div class="card">
-      <h3>Call of Duty Mobile</h3>
-      <p>Services COD Mobile.</p>
-      <a class="btn" href="#commande">Commander</a>
-    </div>
-  </div>
+<section id="dlsPackages" class="container"><h2>⚽ GAMIX DLS Store</h2><p class="muted">Coins, Diamonds et Season Pass. Les prix et les offres seront gérés par l'administrateur.</p><div id="dlsCustomerPackages" class="grid"><p class="muted">Chargement des offres DLS...</p></div>
+<div id="dlsPackageDetails" class="panel hidden"><img id="dlsDetailImage" alt="Photo du paquet DLS" style="width:100%;max-width:350px;max-height:230px;object-fit:contain"><h3 id="dlsDetailName"></h3><p id="dlsDetailDescription"></p><p id="dlsDetailAmount"></p><p id="dlsDetailPrice" class="price"></p><div class="field"><label>Quantité</label><input id="dlsBuyQuantity" type="number" min="1" value="1"></div><p>Total : <strong id="dlsBuyTotal" class="price">0 HTG</strong></p><button id="dlsChoosePackage" type="button">Choisir cette offre</button><p id="dlsChooseMessage" class="message"></p></div>
 </section>
 
-<!-- DLS PACKAGES -->
-<section id="dlsPackages" class="container">
-  <h2>⚽ GAMIX DLS Store</h2>
-  <p class="muted">
-    Coins, Diamonds et Season Pass. Les prix et les offres
-    seront gérés par l'administrateur.
-  </p>
+<section id="services" class="container"><h2>🧰 Nos services</h2><div class="grid">
+<div class="card game-card"><div class="game-icon">📱</div><h3>Recharge Digicel</h3><p>Recharge téléphonique.</p><button type="button" onclick="choisirService('Recharge Digicel')">Commander</button></div>
+<div class="card game-card"><div class="game-icon">📲</div><h3>Recharge Natcom</h3><p>Recharge téléphonique.</p><button type="button" onclick="choisirService('Recharge Natcom')">Commander</button></div>
+<div class="card game-card"><div class="game-icon">🎨</div><h3>Logo et affiche</h3><p>Création graphique.</p><button type="button" onclick="choisirService('Logo et affiche')">Commander</button></div>
+<div class="card game-card"><div class="game-icon">🍿</div><h3>Netflix</h3><p>Service d'abonnement, selon disponibilité.</p><button type="button" onclick="choisirService('Netflix')">Commander</button></div>
+<div class="card game-card"><div class="game-icon">💳</div><h3>MERU Card</h3><p>Recharge MERU Card, selon disponibilité.</p><button type="button" onclick="choisirService('MERU Card')">Commander</button></div>
+<div class="card game-card"><div class="game-icon">🔥</div><h3>Free Fire</h3><p>Services et commandes Free Fire.</p><button type="button" onclick="choisirService('Free Fire - Diamants')">Commander</button></div>
+<div class="card game-card"><div class="game-icon">⚽</div><h3>FC Mobile</h3><p>Services et commandes FC Mobile.</p><button type="button" onclick="choisirService('FC Mobile')">Commander</button></div>
+<div class="card game-card"><div class="game-icon">🎮</div><h3>eFootball</h3><p>Services et commandes eFootball.</p><button type="button" onclick="choisirService('eFootball')">Commander</button></div>
+</div></section>
 
-  <div id="dlsCustomerPackages" class="grid">
-    <p class="muted">Chargement des offres DLS...</p>
-  </div>
-
-  <div id="dlsPackageDetails" class="panel hidden">
-    <img id="dlsDetailImage" alt="Photo du paquet DLS"
-      style="width:100%;max-width:350px;max-height:230px;object-fit:contain">
-    <h3 id="dlsDetailName"></h3>
-    <p id="dlsDetailDescription"></p>
-    <p id="dlsDetailAmount"></p>
-    <p id="dlsDetailPrice" class="price"></p>
-    <div class="field">
-      <label>Quantité</label>
-      <input id="dlsBuyQuantity" type="number" min="1" value="1">
-    </div>
-    <p>Total : <strong id="dlsBuyTotal" class="price">0 HTG</strong></p>
-    <button id="dlsChoosePackage" type="button">Choisir cette offre</button>
-    <p id="dlsChooseMessage" class="message"></p>
-  </div>
+<section id="commande" class="container"><h2>📦 Passer une commande</h2><p class="muted">Connectez-vous pour envoyer votre commande.</p>
+<div id="gamixOrderService" class="panel">
+<div class="field"><label>Service</label><select id="gamixOrderPackage">
+<option value="">Choisir un service</option><option value="DLS Coins">DLS Coins</option><option value="DLS Diamonds">DLS Diamonds</option><option value="DLS Season Pass">DLS Season Pass</option><option value="Free Fire - Diamants">Free Fire - Diamants</option><option value="FC Mobile">FC Mobile</option><option value="eFootball">eFootball</option><option value="PUBG Mobile">PUBG Mobile</option><option value="Call of Duty Mobile">Call of Duty Mobile</option><option value="Autre jeu">Autre jeu</option><option value="Recharge Digicel">Recharge Digicel</option><option value="Recharge Natcom">Recharge Natcom</option><option value="Logo et affiche">Logo et affiche</option><option value="Netflix">Netflix</option><option value="MERU Card">MERU Card</option>
+</select></div>
+<div class="field hidden" id="gamixPlayerIdField"><label id="gamixPlayerIdLabel" for="gamixPlayerId">ID joueur / UID *</label><input id="gamixPlayerId" type="text" autocomplete="off" placeholder="Entrez votre ID joueur"><small class="muted">Ne donnez jamais votre mot de passe de jeu.</small></div>
+<div class="field"><label>Référence de transaction (si paiement effectué)</label><input id="gamixOrderReference" placeholder="Référence de paiement"></div>
+<div class="field"><label>Détails nécessaires pour la commande</label><textarea id="gamixOrderDetails" placeholder="Écrivez les informations nécessaires pour votre commande..."></textarea></div>
+<button id="gamixSendOrder" type="button">Envoyer ma commande</button><p id="gamixOrderMessage" class="message"></p></div>
+<h3>Mes commandes</h3><div id="gamixMyOrders" class="panel"><p class="muted">Connectez-vous pour consulter vos commandes.</p></div>
 </section>
 
-<!-- SERVICES -->
-<section id="services" class="container">
-  <h2>🧰 Nos services</h2>
-
-  <div class="grid">
-    <div class="card">
-      <h3>Recharge Digicel</h3>
-      <p>Recharge téléphonique.</p>
-      <button type="button" onclick="choisirService('Recharge Digicel')">Commander</button>
-    </div>
-    <div class="card">
-      <h3>Recharge Natcom</h3>
-      <p>Recharge téléphonique.</p>
-      <button type="button" onclick="choisirService('Recharge Natcom')">Commander</button>
-    </div>
-    <div class="card">
-      <h3>Logo et affiche</h3>
-      <p>Création graphique.</p>
-      <button type="button" onclick="choisirService('Logo et affiche')">Commander</button>
-    </div>
-    <div class="card">
-      <h3>Netflix</h3>
-      <p>Service d'abonnement, selon disponibilité.</p>
-      <button type="button" onclick="choisirService('Netflix')">Commander</button>
-    </div>
-    <div class="card">
-      <h3>Free Fire</h3>
-      <p>Services et commandes Free Fire.</p>
-      <button type="button" onclick="choisirService('Free Fire - Diamants')">Commander</button>
-    </div>
-    <div class="card">
-      <h3>FC Mobile</h3>
-      <p>Services et commandes FC Mobile.</p>
-      <button type="button" onclick="choisirService('FC Mobile')">Commander</button>
-    </div>
-    <div class="card">
-      <h3>eFootball</h3>
-      <p>Services et commandes eFootball.</p>
-      <button type="button" onclick="choisirService('eFootball')">Commander</button>
-    </div>
-  </div>
+<section id="champions" class="container"><h2>🏆 GAMIX CHAMPIONS</h2>
+<div class="panel"><h3>Première GAMIX DLS League</h3><p>10 équipes participantes</p><p>Frais d'inscription : <strong>500 HTG</strong></p><p>Format : matchs aller-retour</p><p>18 journées — 90 matchs</p><p>Commission GAMIX : 20 %</p><hr><h3>Répartition des récompenses</h3><p>1er : 50 %</p><p>2e : 30 %</p><p>3e : 20 %</p></div>
+<div class="panel"><h3>Inscription à la League</h3><div class="field"><label>Nom de l'équipe</label><input id="teamName" placeholder="Nom de votre équipe"></div><div class="field"><label>Nom du capitaine</label><input id="captainName" placeholder="Nom du capitaine"></div><div class="field"><label>Identifiant DLS</label><input id="dlsId" placeholder="Votre identifiant DLS"></div><div class="field"><label>Méthode de paiement</label><select id="paymentMethod"><option value="NatCash">NatCash</option><option value="En attente">Paiement en attente</option></select></div><div class="field"><label>Téléphone utilisé pour le paiement</label><input id="payerPhone" placeholder="Numéro du payeur"></div><div class="field"><label>Référence de transaction</label><input id="transactionReference" placeholder="Référence"></div><p>NatCash : <strong id="publicNatCash">Non disponible</strong></p><button id="copyNatCash" type="button">Copier le numéro NatCash</button> <button id="registerLeague" type="button">Envoyer mon inscription</button><p id="leagueMessage" class="message"></p></div>
+<div class="panel"><h3>Équipes validées</h3><div id="approvedTeamsList"></div><div id="joinGroupArea"></div></div>
 </section>
 
-<!-- COMMANDE -->
-<section id="commande" class="container">
-  <h2>📦 Passer une commande</h2>
-  <p class="muted">Connectez-vous pour envoyer votre commande.</p>
+<section id="compte" class="container"><h2>👤 Mon compte GAMIX</h2><div class="panel"><div id="auth-form">
+<h3>Créer un compte</h3><div class="field"><label>Nom complet</label><input id="fullName" placeholder="Votre nom"></div><div class="field"><label>Email</label><input id="email" type="email" placeholder="Adresse email"></div><div class="field"><label>Mot de passe</label><input id="password" type="password" placeholder="Mot de passe"></div><label><input id="showPassword" type="checkbox" style="width:auto"> Afficher le mot de passe</label><button id="register" type="button">Créer mon compte</button><hr>
+<h3>Se connecter</h3><div class="field"><label>Email</label><input id="loginEmail" type="email" placeholder="Adresse email"></div><div class="field"><label>Mot de passe</label><input id="loginPassword" type="password" placeholder="Mot de passe"></div><label><input id="showLoginPassword" type="checkbox" style="width:auto"> Afficher le mot de passe</label><div class="actions"><button id="login" type="button">Connexion</button><button id="reset" type="button">Mot de passe oublié</button></div>
+</div><p id="accountMessage" class="message"></p><div id="user-panel" class="hidden"><h3 id="welcome">Bienvenue</h3><p>Votre compte GAMIX est connecté.</p><button id="logout" type="button">Déconnexion</button></div></div></section>
 
-  <div id="gamixOrderService" class="panel">
-    <div class="field">
-      <label>Service</label>
-      <select id="gamixOrderPackage">
-        <option value="">Choisir un service</option>
-        <option value="DLS Coins">DLS Coins</option>
-        <option value="DLS Diamonds">DLS Diamonds</option>
-        <option value="DLS Season Pass">DLS Season Pass</option>
-        <option value="Free Fire - Diamants">Free Fire - Diamants</option>
-        <option value="FC Mobile">FC Mobile</option>
-        <option value="eFootball">eFootball</option>
-        <option value="PUBG Mobile">PUBG Mobile</option>
-        <option value="Call of Duty Mobile">Call of Duty Mobile</option>
-        <option value="Autre jeu">Autre jeu</option>
-        <option value="Recharge Digicel">Recharge Digicel</option>
-        <option value="Recharge Natcom">Recharge Natcom</option>
-        <option value="Logo et affiche">Logo et affiche</option>
-        <option value="Netflix">Netflix</option>
-      </select>
-    </div>
+<section id="admin-area" class="container hidden"><h2>🛡️ Administration GAMIX</h2><p class="muted">Espace réservé à l'administrateur principal.</p>
+<div class="panel"><h3>Gestion des utilisateurs</h3><div id="adminUsersList"></div></div>
+<div class="panel" id="monthlyContestAdmin"><h3>🏆 Gestion du concours mensuel GAMIX</h3><p class="muted">Se sèlman kòmand ki gen estati reyisi/validé k ap antre nan kalkil TOP 2 a.</p><div class="field"><label>Mois du concours</label><input id="contestMonth" type="month"></div><button id="calculateMonthlyTop" type="button">Calculer le TOP 2</button><div id="monthlyTopResults" class="panel"><p class="muted">Sélectionnez un mois puis calculez le TOP 2.</p></div><hr><h3>Choisir et publier les gagnants</h3><p class="small">Vous pouvez modifier les noms, le nombre de commandes et les récompenses avant la publication.</p>
+<div class="panel"><h3>🥇 Premier gagnant</h3><div class="field"><label>Nom du gagnant</label><input id="winner1Name" placeholder="Nom du premier gagnant"></div><div class="field"><label>Nombre de commandes réussies</label><input id="winner1Orders" type="number" min="0" placeholder="0"></div><div class="field"><label>Récompense / Prix</label><input id="winner1Prize" placeholder="Exemple : 500 HTG"></div></div>
+<div class="panel"><h3>🥈 Deuxième gagnant</h3><div class="field"><label>Nom du gagnant</label><input id="winner2Name" placeholder="Nom du deuxième gagnant"></div><div class="field"><label>Nombre de commandes réussies</label><input id="winner2Orders" type="number" min="0" placeholder="0"></div><div class="field"><label>Récompense / Prix</label><input id="winner2Prize" placeholder="Exemple : 250 HTG"></div></div>
+<button id="publishMonthlyWinners" type="button">Publier les gagnants du mois</button><p id="monthlyWinnersAdminMessage" class="message"></p></div>
 
-    <!-- ID JOUEUR DYNAMIQUE -->
-    <div class="field hidden" id="gamixPlayerIdField">
-      <label id="gamixPlayerIdLabel" for="gamixPlayerId">
-        ID joueur / UID *
-      </label>
-      <input id="gamixPlayerId" type="text"
-        autocomplete="off"
-        placeholder="Entrez votre ID joueur">
-      <small class="muted">
-        Ne donnez jamais votre mot de passe de jeu.
-      </small>
-    </div>
+<div class="panel"><h3>Publier un produit</h3><div class="field"><label>Nom du produit</label><input id="productName" placeholder="Nom du produit"></div><div class="field"><label>Description</label><textarea id="productDescription" placeholder="Description du produit"></textarea></div><div class="field"><label>Prix en HTG</label><input id="productPrice" type="number" min="0" placeholder="Prix"></div><div class="field"><label>Catégorie</label><select id="productCategory"><option value="Consoles">Consoles</option><option value="Accessoires">Accessoires</option><option value="PC Gaming">PC Gaming</option><option value="Jeux vidéo">Jeux vidéo</option><option value="Autres">Autres</option></select></div><div class="field"><label>Adresse HTTPS de la photo</label><input id="productImageUrl" type="url" placeholder="https://..."></div><button id="publishProduct" type="button">Publier le produit</button><p id="shopMessage" class="message"></p><hr><h3>Produits publiés — Gestion</h3><div id="adminProductsList"></div></div>
 
-    <div class="field">
-      <label>Référence de transaction (si paiement effectué)</label>
-      <input id="gamixOrderReference"
-        placeholder="Référence de paiement">
-    </div>
+<div class="panel"><h3>Numéros de paiement</h3><div class="field"><label>MonCash</label><input id="adminMonCash" placeholder="Numéro MonCash"></div><div class="field"><label>NatCash</label><input id="adminNatCash" placeholder="Numéro NatCash"></div><button id="savePaymentNumbers" type="button">Enregistrer les numéros</button><p id="adminMessage" class="message"></p></div>
 
-    <div class="field">
-      <label>Détails nécessaires pour la commande</label>
-      <textarea id="gamixOrderDetails"
-        placeholder="Écrivez les informations nécessaires pour votre commande..."></textarea>
-    </div>
+<div class="panel"><h3>Apparence du site</h3><div class="field"><label>URL du logo</label><input id="siteLogoUrl" placeholder="https://..."></div><div class="form-grid"><div class="field"><label>Couleur de fond</label><input id="siteBgColor" type="color" value="#07152f"></div><div class="field"><label>Couleur des cartes</label><input id="siteCardColor" type="color" value="#102448"></div><div class="field"><label>Couleur des boutons</label><input id="siteButtonColor" type="color" value="#1677ff"></div><div class="field"><label>Couleur du texte</label><input id="siteTextColor" type="color" value="#f4f7ff"></div></div><button id="saveSiteAppearance" type="button">Enregistrer l'apparence</button><p id="siteAppearanceMessage" class="message"></p></div>
 
-    <button id="gamixSendOrder" type="button">Envoyer ma commande</button>
-    <p id="gamixOrderMessage" class="message"></p>
-  </div>
-
-  <h3>Mes commandes</h3>
-  <div id="gamixMyOrders" class="panel">
-    <p class="muted">Connectez-vous pour consulter vos commandes.</p>
-  </div>
+<div class="panel"><h3>Gestion des offres DLS</h3><div class="field"><label>Type</label><select id="dlsAdminType"><option value="Coins">Coins</option><option value="Diamonds">Diamonds</option><option value="Season Pass">Season Pass</option></select></div><div class="field"><label>Nom de l'offre</label><input id="dlsAdminName" placeholder="Nom du paquet"></div><div class="field"><label>Quantité</label><input id="dlsAdminAmount" placeholder="Quantité ou description"></div><div class="field"><label>Prix HTG</label><input id="dlsAdminPrice" type="number" min="0" placeholder="Prix"></div><div class="field"><label>URL de la photo</label><input id="dlsAdminImage" placeholder="https://..."></div><div class="field"><label>Description</label><textarea id="dlsAdminDescription"></textarea></div><button id="dlsAdminSave" type="button">Enregistrer l'offre DLS</button><p id="dlsAdminMessage" class="message"></p><div id="dlsAdminPackageList"></div></div>
+<div class="panel"><h3>Inscriptions DLS League</h3><div id="adminRegistrations"></div></div><div class="panel"><h3>Commandes des clients</h3><div id="gamixAdminOrders"></div></div>
 </section>
-
-<!-- CHAMPIONS -->
-<section id="champions" class="container">
-  <h2>🏆 GAMIX CHAMPIONS</h2>
-
-  <div class="panel">
-    <h3>Première GAMIX DLS League</h3>
-    <p>10 équipes participantes</p>
-    <p>Frais d'inscription : <strong>500 HTG</strong></p>
-    <p>Format : matchs aller-retour</p>
-    <p>18 journées — 90 matchs</p>
-    <p>Commission GAMIX : 20 %</p>
-
-    <hr>
-    <h3>Répartition des récompenses</h3>
-    <p>1er : 50 %</p>
-    <p>2e : 30 %</p>
-    <p>3e : 20 %</p>
-  </div>
-
-  <div class="panel">
-    <h3>Inscription à la League</h3>
-
-    <div class="field">
-      <label>Nom de l'équipe</label>
-      <input id="teamName" placeholder="Nom de votre équipe">
-    </div>
-
-    <div class="field">
-      <label>Nom du capitaine</label>
-      <input id="captainName" placeholder="Nom du capitaine">
-    </div>
-
-    <div class="field">
-      <label>Identifiant DLS</label>
-      <input id="dlsId" placeholder="Votre identifiant DLS">
-    </div>
-
-    <div class="field">
-      <label>Méthode de paiement</label>
-      <select id="paymentMethod">
-        <option value="NatCash">NatCash</option>
-        <option value="En attente">Paiement en attente</option>
-      </select>
-    </div>
-
-    <div class="field">
-      <label>Téléphone utilisé pour le paiement</label>
-      <input id="payerPhone" placeholder="Numéro du payeur">
-    </div>
-
-    <div class="field">
-      <label>Référence de transaction</label>
-      <input id="transactionReference" placeholder="Référence">
-    </div>
-
-    <p>NatCash : <strong id="publicNatCash">Non disponible</strong></p>
-    <button id="copyNatCash" type="button">Copier le numéro NatCash</button>
-
-    <button id="registerLeague" type="button">Envoyer mon inscription</button>
-    <p id="leagueMessage" class="message"></p>
-  </div>
-
-  <div class="panel">
-    <h3>Équipes validées</h3>
-    <div id="approvedTeamsList"></div>
-    <div id="joinGroupArea"></div>
-  </div>
-</section>
-
-<!-- COMPTE CLIENT -->
-<section id="compte" class="container">
-  <h2>👤 Mon compte GAMIX</h2>
-
-  <div class="panel">
-    <div id="auth-form">
-      <h3>Créer un compte</h3>
-
-      <div class="field">
-        <label>Nom complet</label>
-        <input id="fullName" placeholder="Votre nom">
-      </div>
-
-      <div class="field">
-        <label>Email</label>
-        <input id="email" type="email" placeholder="Adresse email">
-      </div>
-
-      <div class="field">
-        <label>Mot de passe</label>
-        <input id="password" type="password" placeholder="Mot de passe">
-      </div>
-
-      <label>
-        <input id="showPassword" type="checkbox" style="width:auto">
-        Afficher le mot de passe
-      </label>
-
-      <button id="register" type="button">Créer mon compte</button>
-
-      <hr>
-
-      <h3>Se connecter</h3>
-
-      <div class="field">
-        <label>Email</label>
-        <input id="loginEmail" type="email" placeholder="Adresse email">
-      </div>
-
-      <div class="field">
-        <label>Mot de passe</label>
-        <input id="loginPassword" type="password" placeholder="Mot de passe">
-      </div>
-
-      <label>
-        <input id="showLoginPassword" type="checkbox" style="width:auto">
-        Afficher le mot de passe
-      </label>
-
-      <div class="actions">
-        <button id="login" type="button">Connexion</button>
-        <button id="reset" type="button">Mot de passe oublié</button>
-      </div>
-    </div>
-
-    <p id="accountMessage" class="message"></p>
-
-    <div id="user-panel" class="hidden">
-      <h3 id="welcome">Bienvenue</h3>
-      <p>Votre compte GAMIX est connecté.</p>
-      <button id="logout" type="button">Déconnexion</button>
-    </div>
-  </div>
-</section>
-
-<!-- ADMIN -->
-<section id="admin-area" class="container hidden">
-  <h2>🛡️ Administration GAMIX</h2>
-  <p class="muted">Espace réservé à l'administrateur principal.</p>
-
-  <div class="panel">
-    <h3>Gestion des utilisateurs</h3>
-    <div id="adminUsersList"></div>
-  </div>
-
-  <!-- ADMIN TOP 2 MENSUEL -->
-  <div class="panel" id="monthlyContestAdmin">
-    <h3>🏆 Gestion du concours mensuel GAMIX</h3>
-
-    <p class="muted">
-      Se sèlman kòmand ki gen estati reyisi/validé
-      k ap antre nan kalkil TOP 2 a.
-    </p>
-
-    <div class="field">
-      <label>Mois du concours</label>
-      <input id="contestMonth" type="month">
-    </div>
-
-    <button id="calculateMonthlyTop" type="button">
-      Calculer le TOP 2
-    </button>
-
-    <div id="monthlyTopResults" class="panel">
-      <p class="muted">
-        Sélectionnez un mois puis calculez le TOP 2.
-      </p>
-    </div>
-
-    <hr>
-
-    <h3>Choisir et publier les gagnants</h3>
-    <p class="small">
-      Vous pouvez modifier les noms, le nombre de commandes
-      et les récompenses avant la publication.
-    </p>
-
-    <div class="panel">
-      <h3>🥇 Premier gagnant</h3>
-
-      <div class="field">
-        <label>Nom du gagnant</label>
-        <input id="winner1Name" placeholder="Nom du premier gagnant">
-      </div>
-
-      <div class="field">
-        <label>Nombre de commandes réussies</label>
-        <input id="winner1Orders" type="number" min="0" placeholder="0">
-      </div>
-
-      <div class="field">
-        <label>Récompense / Prix</label>
-        <input id="winner1Prize" placeholder="Exemple : 500 HTG">
-      </div>
-    </div>
-
-    <div class="panel">
-      <h3>🥈 Deuxième gagnant</h3>
-
-      <div class="field">
-        <label>Nom du gagnant</label>
-        <input id="winner2Name" placeholder="Nom du deuxième gagnant">
-      </div>
-
-      <div class="field">
-        <label>Nombre de commandes réussies</label>
-        <input id="winner2Orders" type="number" min="0" placeholder="0">
-      </div>
-
-      <div class="field">
-        <label>Récompense / Prix</label>
-        <input id="winner2Prize" placeholder="Exemple : 250 HTG">
-      </div>
-    </div>
-
-    <button id="publishMonthlyWinners" type="button">
-      Publier les gagnants du mois
-    </button>
-
-    <p id="monthlyWinnersAdminMessage" class="message"></p>
-  </div>
-
-  <div class="panel">
-    <h3>Publier un produit</h3>
-
-    <div class="field">
-      <label>Nom du produit</label>
-      <input id="productName" placeholder="Nom du produit">
-    </div>
-
-    <div class="field">
-      <label>Description</label>
-      <textarea id="productDescription" placeholder="Description du produit"></textarea>
-    </div>
-
-    <div class="field">
-      <label>Prix en HTG</label>
-      <input id="productPrice" type="number" min="0" placeholder="Prix">
-    </div>
-
-    <div class="field">
-      <label>Catégorie</label>
-      <select id="productCategory">
-        <option value="Consoles">Consoles</option>
-        <option value="Accessoires">Accessoires</option>
-        <option value="PC Gaming">PC Gaming</option>
-        <option value="Jeux vidéo">Jeux vidéo</option>
-        <option value="Autres">Autres</option>
-      </select>
-    </div>
-
-    <div class="field">
-      <label>Adresse HTTPS de la photo</label>
-      <input id="productImageUrl" type="url" placeholder="https://...">
-    </div>
-
-    <button id="publishProduct" type="button">Publier le produit</button>
-    <p id="shopMessage" class="message"></p>
-  </div>
-
-  <div class="panel">
-    <h3>Numéros de paiement</h3>
-
-    <div class="field">
-      <label>MonCash</label>
-      <input id="adminMonCash" placeholder="Numéro MonCash">
-    </div>
-
-    <div class="field">
-      <label>NatCash</label>
-      <input id="adminNatCash" placeholder="Numéro NatCash">
-    </div>
-
-    <button id="savePaymentNumbers" type="button">Enregistrer les numéros</button>
-    <p id="adminMessage" class="message"></p>
-  </div>
-
-  <div class="panel">
-    <h3>Apparence du site</h3>
-
-    <div class="field">
-      <label>URL du logo</label>
-      <input id="siteLogoUrl" placeholder="https://...">
-    </div>
-
-    <div class="form-grid">
-      <div class="field">
-        <label>Couleur de fond</label>
-        <input id="siteBgColor" type="color" value="#07152f">
-      </div>
-      <div class="field">
-        <label>Couleur des cartes</label>
-        <input id="siteCardColor" type="color" value="#102448">
-      </div>
-      <div class="field">
-        <label>Couleur des boutons</label>
-        <input id="siteButtonColor" type="color" value="#1677ff">
-      </div>
-      <div class="field">
-        <label>Couleur du texte</label>
-        <input id="siteTextColor" type="color" value="#f4f7ff">
-      </div>
-    </div>
-
-    <button id="saveSiteAppearance" type="button">Enregistrer l'apparence</button>
-    <p id="siteAppearanceMessage" class="message"></p>
-  </div>
-
-  <div class="panel">
-    <h3>Gestion des offres DLS</h3>
-
-    <div class="field">
-      <label>Type</label>
-      <select id="dlsAdminType">
-        <option value="Coins">Coins</option>
-        <option value="Diamonds">Diamonds</option>
-        <option value="Season Pass">Season Pass</option>
-      </select>
-    </div>
-
-    <div class="field">
-      <label>Nom de l'offre</label>
-      <input id="dlsAdminName" placeholder="Nom du paquet">
-    </div>
-
-    <div class="field">
-      <label>Quantité</label>
-      <input id="dlsAdminAmount" placeholder="Quantité ou description">
-    </div>
-
-    <div class="field">
-      <label>Prix HTG</label>
-      <input id="dlsAdminPrice" type="number" min="0" placeholder="Prix">
-    </div>
-
-    <div class="field">
-      <label>URL de la photo</label>
-      <input id="dlsAdminImage" placeholder="https://...">
-    </div>
-
-    <div class="field">
-      <label>Description</label>
-      <textarea id="dlsAdminDescription"></textarea>
-    </div>
-
-    <button id="dlsAdminSave" type="button">Enregistrer l'offre DLS</button>
-    <p id="dlsAdminMessage" class="message"></p>
-
-    <div id="dlsAdminPackageList"></div>
-  </div>
-
-  <div class="panel">
-    <h3>Inscriptions DLS League</h3>
-    <div id="adminRegistrations"></div>
-  </div>
-
-  <div class="panel">
-    <h3>Commandes des clients</h3>
-    <div id="gamixAdminOrders"></div>
-  </div>
-</section>
-
 </main>
-
-<footer>
-  <div class="logo">GAMIX</div>
-  <p>Buy • Sell • Play • Compete</p>
-  <p>© 2026 GAMIX — Tous droits réservés.</p>
-</footer>
-
+<footer><div class="logo">GAMIX</div><p>Buy • Sell • Play • Compete</p><p>© 2026 GAMIX — Tous droits réservés.</p></footer>
 <script>
-function filtrerProduits(){
-  const recherche = (document.getElementById("searchProduct")?.value || "").toLowerCase();
-  const categorie = document.getElementById("categoryFilter")?.value || "";
-
-  document.querySelectorAll("#publishedProducts .card").forEach(carte => {
-    const texte = carte.textContent.toLowerCase();
-    const cat = carte.dataset.category || "";
-    carte.style.display =
-      texte.includes(recherche) && (!categorie || cat === categorie)
-      ? "" : "none";
-  });
-}
-
-document.getElementById("searchProduct")?.addEventListener("input", filtrerProduits);
-document.getElementById("categoryFilter")?.addEventListener("change", filtrerProduits);
-
-function choisirService(service){
-  const champ = document.getElementById("gamixOrderPackage");
-  if(champ) {
-    champ.value = service;
-    champ.dispatchEvent(new Event("change"));
-  }
-  document.getElementById("commande")?.scrollIntoView({behavior:"smooth"});
-}
-
-function changerLangue(langue){
-  const placeholders = {
-    fr:"Rechercher...",
-    ht:"Chèche...",
-    en:"Search...",
-    es:"Buscar..."
-  };
-  const champ = document.getElementById("searchProduct");
-  if(champ) champ.placeholder = placeholders[langue] || placeholders.fr;
-}
+function filtrerProduits(){const recherche=(document.getElementById("searchProduct")?.value||"").toLowerCase();const categorie=document.getElementById("categoryFilter")?.value||"";document.querySelectorAll("#publishedProducts .card").forEach(carte=>{const texte=carte.textContent.toLowerCase();const cat=carte.dataset.category||"";carte.style.display=texte.includes(recherche)&&(!categorie||cat===categorie)?"":"none"})}
+document.getElementById("searchProduct")?.addEventListener("input",filtrerProduits);
+document.getElementById("categoryFilter")?.addEventListener("change",filtrerProduits);
+function choisirService(service){const champ=document.getElementById("gamixOrderPackage");if(champ){champ.value=service;champ.dispatchEvent(new Event("change"))}document.getElementById("commande")?.scrollIntoView({behavior:"smooth"})}
+function changerLangue(langue){const placeholders={fr:"Rechercher...",ht:"Chèche...",en:"Search...",es:"Buscar..."};const champ=document.getElementById("searchProduct");if(champ)champ.placeholder=placeholders[langue]||placeholders.fr}
 </script>
-
 <script type="module" src="./app.js"></script>
-
 </body>
 </html>
