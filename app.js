@@ -12,7 +12,6 @@ import {
   doc,
   setDoc,
   getDoc,
-  getDocs,
   collection,
   addDoc,
   updateDoc,
@@ -20,7 +19,6 @@ import {
   onSnapshot,
   query,
   where,
-  orderBy,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
@@ -47,6 +45,7 @@ let stopAdminUsers = null;
 let stopAdminOrders = null;
 let stopAdminRegistrations = null;
 let stopMonthlyWinners = null;
+let stopAdminProducts = null;
 
 let allAdminOrders = [];
 let allAdminUsers = [];
@@ -125,59 +124,50 @@ function getTimestampDate(timestamp) {
 }
 
 function stopListener(name) {
-  const listeners = {
-    products: "stopProducts",
-    packages: "stopDlsPackages",
-    teams: "stopApprovedTeams",
-    payments: "stopPaymentSettings",
-    orders: "stopMyOrders",
-    users: "stopAdminUsers",
-    adminOrders: "stopAdminOrders",
-    registrations: "stopAdminRegistrations",
-    winners: "stopMonthlyWinners"
+  const stops = {
+    products: () => {
+      if (stopProducts) stopProducts();
+      stopProducts = null;
+    },
+    packages: () => {
+      if (stopDlsPackages) stopDlsPackages();
+      stopDlsPackages = null;
+    },
+    teams: () => {
+      if (stopApprovedTeams) stopApprovedTeams();
+      stopApprovedTeams = null;
+    },
+    payments: () => {
+      if (stopPaymentSettings) stopPaymentSettings();
+      stopPaymentSettings = null;
+    },
+    orders: () => {
+      if (stopMyOrders) stopMyOrders();
+      stopMyOrders = null;
+    },
+    users: () => {
+      if (stopAdminUsers) stopAdminUsers();
+      stopAdminUsers = null;
+    },
+    adminOrders: () => {
+      if (stopAdminOrders) stopAdminOrders();
+      stopAdminOrders = null;
+    },
+    registrations: () => {
+      if (stopAdminRegistrations) stopAdminRegistrations();
+      stopAdminRegistrations = null;
+    },
+    winners: () => {
+      if (stopMonthlyWinners) stopMonthlyWinners();
+      stopMonthlyWinners = null;
+    },
+    adminProducts: () => {
+      if (stopAdminProducts) stopAdminProducts();
+      stopAdminProducts = null;
+    }
   };
 
-  const variable = listeners[name];
-  if (variable && typeof window !== "undefined") {
-    // Les abonnements sont arrêtés explicitement ci-dessous.
-  }
-
-  if (name === "products" && stopProducts) {
-    stopProducts();
-    stopProducts = null;
-  }
-  if (name === "packages" && stopDlsPackages) {
-    stopDlsPackages();
-    stopDlsPackages = null;
-  }
-  if (name === "teams" && stopApprovedTeams) {
-    stopApprovedTeams();
-    stopApprovedTeams = null;
-  }
-  if (name === "payments" && stopPaymentSettings) {
-    stopPaymentSettings();
-    stopPaymentSettings = null;
-  }
-  if (name === "orders" && stopMyOrders) {
-    stopMyOrders();
-    stopMyOrders = null;
-  }
-  if (name === "users" && stopAdminUsers) {
-    stopAdminUsers();
-    stopAdminUsers = null;
-  }
-  if (name === "adminOrders" && stopAdminOrders) {
-    stopAdminOrders();
-    stopAdminOrders = null;
-  }
-  if (name === "registrations" && stopAdminRegistrations) {
-    stopAdminRegistrations();
-    stopAdminRegistrations = null;
-  }
-  if (name === "winners" && stopMonthlyWinners) {
-    stopMonthlyWinners();
-    stopMonthlyWinners = null;
-  }
+  if (stops[name]) stops[name]();
 }
 
 function clearPrivateListeners() {
@@ -186,11 +176,13 @@ function clearPrivateListeners() {
     "users",
     "adminOrders",
     "registrations",
-    "winners"
+    "adminProducts"
   ].forEach(stopListener);
 
   allAdminOrders = [];
   allAdminUsers = [];
+
+  // Gagnants mensuels yo rete piblik.
 }
 
 // ========================================
@@ -594,9 +586,15 @@ function showProductDetails(product) {
   const panel = el("productDetails");
   if (!panel) return;
 
-  el("productDetailName").textContent = product.name || "Produit";
-  el("productDetailDescription").textContent = product.description || "";
-  el("productDetailPrice").textContent = formatHTG(product.price);
+  if (el("productDetailName")) {
+    el("productDetailName").textContent = product.name || "Produit";
+  }
+  if (el("productDetailDescription")) {
+    el("productDetailDescription").textContent = product.description || "";
+  }
+  if (el("productDetailPrice")) {
+    el("productDetailPrice").textContent = formatHTG(product.price);
+  }
 
   const gallery = el("productDetailGallery");
   if (gallery) {
@@ -672,7 +670,6 @@ el("publishProduct")?.addEventListener("click", async () => {
     message("shopMessage", error.message, "error");
   }
 });
-
 // ========================================
 // ADMIN : GESTION DES PRODUITS
 // ========================================
@@ -680,7 +677,9 @@ el("publishProduct")?.addEventListener("click", async () => {
 function loadAdminProducts() {
   if (!isAdmin()) return;
 
-  onSnapshot(
+  stopListener("adminProducts");
+
+  stopAdminProducts = onSnapshot(
     collection(db, "products"),
     snapshot => {
       const container = el("adminProductsList");
@@ -770,29 +769,29 @@ function loadDlsPackages() {
       }
 
       packages.forEach(pack => {
-        if (container) {
-          const card = makeElement("div");
-          card.className = "card";
+        if (!container) return;
 
-          if (pack.imageUrl && validUrl(pack.imageUrl)) {
-            const image = makeElement("img");
-            image.src = pack.imageUrl;
-            image.alt = pack.name || "Offre DLS";
-            card.append(image);
-          }
+        const card = makeElement("div");
+        card.className = "card";
 
-          card.append(makeElement("span", pack.type || "DLS"));
-          card.append(makeElement("h3", pack.name || "Offre DLS"));
-          card.append(makeElement("p", pack.description || ""));
-          card.append(makeElement("p", pack.amount || ""));
-          card.append(makeElement("p", formatHTG(pack.price)));
-
-          card.append(
-            makeButton("Voir les détails", () => showDlsDetails(pack))
-          );
-
-          container.append(card);
+        if (pack.imageUrl && validUrl(pack.imageUrl)) {
+          const image = makeElement("img");
+          image.src = pack.imageUrl;
+          image.alt = pack.name || "Offre DLS";
+          card.append(image);
         }
+
+        card.append(makeElement("span", pack.type || "DLS"));
+        card.append(makeElement("h3", pack.name || "Offre DLS"));
+        card.append(makeElement("p", pack.description || ""));
+        card.append(makeElement("p", pack.amount || ""));
+        card.append(makeElement("p", formatHTG(pack.price)));
+
+        card.append(
+          makeButton("Voir les détails", () => showDlsDetails(pack))
+        );
+
+        container.append(card);
       });
 
       if (isAdmin() && adminContainer) {
@@ -865,7 +864,9 @@ function showDlsDetails(pack) {
   if (el("dlsDetailDescription")) {
     el("dlsDetailDescription").textContent = pack.description || "";
   }
-  if (el("dlsDetailAmount")) el("dlsDetailAmount").textContent = pack.amount || "";
+  if (el("dlsDetailAmount")) {
+    el("dlsDetailAmount").textContent = pack.amount || "";
+  }
   if (el("dlsDetailPrice")) {
     el("dlsDetailPrice").textContent = formatHTG(pack.price);
   }
@@ -904,7 +905,11 @@ el("dlsChoosePackage")?.addEventListener("click", () => {
   const type = (selectedDlsPackage.type || "").toLowerCase();
 
   let selectValue = "DLS Coins";
-  if (type.includes("diamond")) selectValue = "DLS Diamonds";
+
+  if (type.includes("diamond")) {
+    selectValue = "DLS Diamonds";
+  }
+
   if (type.includes("season") || type.includes("pass")) {
     selectValue = "DLS Season Pass";
   }
@@ -1067,8 +1072,6 @@ function loadMyOrders() {
 
   stopListener("orders");
 
-  // IMPORTANT : le filtre est fait par Firestore,
-  // pas seulement dans le navigateur.
   const ordersQuery = query(
     collection(db, "orders"),
     where("userId", "==", currentUser.uid)
@@ -1102,9 +1105,11 @@ function loadMyOrders() {
         card.className = "panel";
 
         card.append(makeElement("strong", order.service || "Commande"));
+
         if (order.playerId) {
           card.append(makeElement("p", "ID joueur : " + order.playerId));
         }
+
         card.append(makeElement("p", order.details || ""));
         card.append(
           makeElement("p", "Statut : " + (order.status || "pending"))
@@ -1223,7 +1228,6 @@ function renderAdminOrders() {
     container.append(card);
   });
 }
-
 // ========================================
 // TOP 2 MENSUEL : OUTILS
 // ========================================
@@ -1268,10 +1272,7 @@ function calculateMonthlyTop() {
 
   allAdminOrders.forEach(order => {
     if (order.status !== "approved") return;
-
-    // Se dat administratè valide kòmand lan ki konte.
     if (getOrderApprovalMonth(order) !== selectedMonth) return;
-
     if (!order.userId) return;
 
     const previous = counts.get(order.userId) || {
@@ -1344,18 +1345,18 @@ el("calculateMonthlyTop")?.addEventListener("click", () => {
       monthlyTopCalculated.forEach((winner, index) => {
         const row = makeElement("div");
         row.className = "panel";
+
         row.append(
-          makeElement(
-            "strong",
-            `${index + 1}. ${winner.displayName}`
-          )
+          makeElement("strong", `${index + 1}. ${winner.displayName}`)
         );
+
         row.append(
           makeElement(
             "p",
             "Commandes réussies : " + winner.successfulOrders
           )
         );
+
         container.append(row);
       });
     }
@@ -1385,15 +1386,6 @@ el("publishMonthlyWinners")?.addEventListener("click", async () => {
   const winner2Name = value("winner2Name");
   const winner2Orders = Number(value("winner2Orders"));
   const winner2Prize = value("winner2Prize");
-
-  if (!month) {
-    message(
-      "monthlyWinnersAdminMessage",
-      "Choisissez le mois du concours.",
-      "error"
-    );
-    return;
-  }
 
   if (
     !winner1Name ||
@@ -1459,7 +1451,7 @@ function loadMonthlyWinners() {
 
       const winners = snapshot.docs
         .map(item => ({ id: item.id, ...item.data() }))
-        .sort((a, b) => b.month.localeCompare(a.month));
+        .sort((a, b) => (b.month || "").localeCompare(a.month || ""));
 
       if (!winners.length) {
         container.append(
@@ -1579,38 +1571,48 @@ function loadApprovedTeams() {
     collection(db, "approvedTeams"),
     snapshot => {
       const container = el("approvedTeamsList");
-      if (!container) return;
 
-      container.replaceChildren();
+      const teams = snapshot.docs.map(item => ({
+        id: item.id,
+        ...item.data()
+      }));
 
-      if (snapshot.empty) {
-        container.append(
-          makeElement("p", "Aucune équipe validée pour le moment.")
-        );
-      } else {
-        snapshot.forEach(item => {
-          const team = item.data();
-          const card = makeElement("div");
-          card.className = "panel";
+      if (container) {
+        container.replaceChildren();
 
-          card.append(makeElement("strong", team.teamName || "Équipe"));
-          card.append(
-            makeElement("p", "Capitaine : " + (team.captainName || ""))
+        if (!teams.length) {
+          container.append(
+            makeElement("p", "Aucune équipe validée pour le moment.")
           );
+        } else {
+          teams.forEach(team => {
+            const card = makeElement("div");
+            card.className = "panel";
 
-          container.append(card);
-        });
+            card.append(makeElement("strong", team.teamName || "Équipe"));
+            card.append(
+              makeElement("p", "Capitaine : " + (team.captainName || ""))
+            );
+
+            container.append(card);
+          });
+        }
       }
 
       const join = el("joinGroupArea");
+
       if (join) {
         join.replaceChildren();
 
-        if (currentUser) {
+        const userHasApprovedTeam = teams.some(
+          team => team.userId === currentUser?.uid
+        );
+
+        if (isAdmin() || userHasApprovedTeam) {
           join.append(
             makeElement(
               "p",
-              "Vous pouvez rejoindre le groupe WhatsApp de la League :"
+              "Votre équipe est autorisée à rejoindre le groupe WhatsApp :"
             )
           );
 
@@ -1680,37 +1682,41 @@ function loadAdminRegistrations() {
           makeElement("p", "Statut : " + (registration.status || "pending"))
         );
 
-        card.append(makeButton("Valider l'équipe", async () => {
-          try {
-            await setDoc(doc(db, "approvedTeams", item.id), {
-              teamName: registration.teamName,
-              captainName: registration.captainName,
-              userId: registration.userId,
-              approvedAt: serverTimestamp()
-            });
+        if (registration.status !== "approved") {
+          card.append(makeButton("Valider l'équipe", async () => {
+            try {
+              await setDoc(doc(db, "approvedTeams", item.id), {
+                teamName: registration.teamName,
+                captainName: registration.captainName,
+                userId: registration.userId,
+                approvedAt: serverTimestamp()
+              });
 
-            await updateDoc(
-              doc(db, "leagueRegistrations", item.id),
-              { status: "approved" }
-            );
+              await updateDoc(
+                doc(db, "leagueRegistrations", item.id),
+                { status: "approved" }
+              );
 
-            alert("Équipe validée.");
-          } catch (error) {
-            console.error(error);
-            alert(error.message);
-          }
-        }));
+              alert("Équipe validée.");
+            } catch (error) {
+              console.error(error);
+              alert(error.message);
+            }
+          }));
+        }
 
-        card.append(makeButton("Refuser", async () => {
-          try {
-            await updateDoc(
-              doc(db, "leagueRegistrations", item.id),
-              { status: "rejected" }
-            );
-          } catch (error) {
-            alert(error.message);
-          }
-        }));
+        if (registration.status !== "rejected") {
+          card.append(makeButton("Refuser", async () => {
+            try {
+              await updateDoc(
+                doc(db, "leagueRegistrations", item.id),
+                { status: "rejected" }
+              );
+            } catch (error) {
+              alert(error.message);
+            }
+          }));
+        }
 
         container.append(card);
       });
@@ -1732,6 +1738,7 @@ function loadAdminUsers() {
     collection(db, "users"),
     snapshot => {
       const container = el("adminUsersList");
+
       allAdminUsers = snapshot.docs.map(item => ({
         id: item.id,
         ...item.data()
@@ -1835,6 +1842,7 @@ onAuthStateChanged(auth, async user => {
 
     if (isAdmin()) {
       show(el("admin-area"), true);
+
       loadAdminUsers();
       loadAdminOrders();
       loadAdminRegistrations();
